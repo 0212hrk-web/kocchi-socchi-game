@@ -18,6 +18,12 @@
   .progress-bar{height:8px;background:rgba(255,255,255,.35);border-radius:99px;margin-top:10px;overflow:hidden}
   .progress-fill{height:100%;background:#fff;border-radius:99px;transition:width .4s}
   .progress-text{font-size:11px;margin-top:4px;opacity:.95}
+  .vol-box{margin:10px auto 2px;background:rgba(255,255,255,.18);border-radius:14px;padding:8px 14px;max-width:320px}
+  .vol-row{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:#fff;margin:4px 0}
+  .vol-row input[type=range]{flex:1;accent-color:#ff5a8a;height:20px}
+  .vol-val{min-width:38px;text-align:right;font-size:11px}
+  .howto-card .vol-box{background:#fff0f3}
+  .howto-card .vol-row{color:#c9184a}
   #stageScroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:28px 0 60px;position:relative;background:linear-gradient(180deg,#fff0f3,#ffe4ec 40%,#ffd6e3);-webkit-overflow-scrolling:touch}
   .path-wrap{position:relative;width:100%;min-height:100%}
   .path-line{position:absolute;left:50%;top:0;bottom:0;width:4px;transform:translateX(-50%);background:repeating-linear-gradient(180deg,#ffb3c6 0 10px,transparent 10px 20px);border-radius:99px;opacity:.9}
@@ -97,6 +103,10 @@
       <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
       <div class="progress-text" id="progressText">0 / 20 クリア</div>
       <button id="soundBtn2" style="margin-top:8px;border:none;background:#fff;color:#c9184a;font-weight:800;font-size:12px;padding:6px 14px;border-radius:99px;cursor:pointer">🔊 音：オン（タップでBGM開始）</button>
+      <div class="vol-box">
+        <div class="vol-row"><span>🎵 BGM</span><input type="range" class="volBgm" min="0" max="100" value="45"><span class="volBgmVal vol-val">45%</span></div>
+        <div class="vol-row"><span>🔔 効果音</span><input type="range" class="volSe" min="0" max="100" value="90"><span class="volSeVal vol-val">90%</span></div>
+      </div>
     </div>
     <div id="stageScroll">
       <div class="path-wrap" id="pathWrap">
@@ -158,6 +168,10 @@
             <li>🐌<b>減速床</b>（45〜）：踏むとゆっくりになります</li>
             <li>🌀<b>ワープ盤</b>（55〜）：踏むと、もう1つのワープ盤へ移動します。<b>同じ色・同じ文字（A・B…）同士がペア</b>です</li>
           </ul>
+          <div class="vol-box">
+            <div class="vol-row"><span>🎵 BGM</span><input type="range" class="volBgm" min="0" max="100" value="45"><span class="volBgmVal vol-val">45%</span></div>
+            <div class="vol-row"><span>🔔 効果音</span><input type="range" class="volSe" min="0" max="100" value="90"><span class="volSeVal vol-val">90%</span></div>
+      </div>
           <button id="howtoClose">閉じる</button>
         </div>
       </div>
@@ -195,12 +209,28 @@ let lastBounceSEAt=0;
 function playBounceSE(){ const n=performance.now(); if(n-lastBounceSEAt<50) return; lastBounceSEAt=n; playSE(seBounce); }
 function playSE(a){ if(!soundOn) return; try{ a.currentTime=0; a.play().catch(()=>{}); }catch(e){} }
 bgm.loop = true;
-bgm.volume = 0.45;
+// ===== 音量設定（BGM・効果音を別々に調整、保存される） =====
+const VOL_KEY = 'kocchiSocchiVolV1';
+let volBgm = 45, volSe = 90;
+try{ const v = JSON.parse(localStorage.getItem(VOL_KEY) || 'null'); if(v && typeof v.b==='number'){ volBgm=v.b; volSe=v.s; } }catch(e){}
+let seMaster = null;
+function applyVolumes(){
+  bgm.volume = volBgm/100;
+  [seClear, seFail, seMakeout, seBounce].forEach(a=>{ a.volume = volSe/100; });
+  if(seMaster) seMaster.gain.value = volSe/100;
+  document.querySelectorAll('.volBgm').forEach(el=>{ el.value = volBgm; });
+  document.querySelectorAll('.volSe').forEach(el=>{ el.value = volSe; });
+  document.querySelectorAll('.volBgmVal').forEach(el=>{ el.textContent = volBgm + '%'; });
+  document.querySelectorAll('.volSeVal').forEach(el=>{ el.textContent = volSe + '%'; });
+}
+function saveVolumes(){ try{ localStorage.setItem(VOL_KEY, JSON.stringify({b:volBgm, s:volSe})); }catch(e){} }
+applyVolumes();
 let soundOn = true;
 let bgmStarted = false;
 let audioCtx = null;
 function ensureAudio(){
   if(!audioCtx){ try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(audioCtx && !seMaster){ seMaster = audioCtx.createGain(); seMaster.gain.value = volSe/100; seMaster.connect(audioCtx.destination); }
   if(audioCtx && audioCtx.state==='suspended') audioCtx.resume();
   if(soundOn && !bgmStarted){
     bgm.play().then(()=>{ bgmStarted=true; }).catch(()=>{});
@@ -225,9 +255,11 @@ function tone(freq, dur, type='sine', vol=0.18, delay=0, slideTo=null){
   g.gain.setValueAtTime(0.0001, t0);
   g.gain.exponentialRampToValueAtTime(vol, t0+0.015);
   g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
-  o.connect(g); g.connect(audioCtx.destination);
+  o.connect(g); g.connect(seMaster || audioCtx.destination);
   o.start(t0); o.stop(t0+dur+0.05);
 }
+document.querySelectorAll('.volBgm').forEach(el=>el.addEventListener('input',()=>{ volBgm=+el.value; applyVolumes(); saveVolumes(); }));
+document.querySelectorAll('.volSe').forEach(el=>el.addEventListener('input',()=>{ volSe=+el.value; applyVolumes(); saveVolumes(); playBounceSE(); }));
 function sfxLaunch(power){ tone(300, 0.22, 'sine', 0.15, 0, 300+power*55); }
 let lastBounceAt = 0;
 function sfxBounce(){
