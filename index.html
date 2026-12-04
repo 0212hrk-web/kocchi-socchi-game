@@ -204,8 +204,16 @@ const seClear = new Audio('se_clear.mp3'); seClear.volume=0.95;
 const seFail = new Audio('se_fail.mp3'); seFail.volume=0.95;
 const seMakeout = new Audio('se_makeout.mp3'); seMakeout.volume=0.95;
 const seBounce = new Audio('se_bounce.mp3'); seBounce.volume=0.9;
+const seAccel = new Audio('se_accel.mp3'); seAccel.volume=0.95;
 let lastBounceSEAt=0;
-let bounceBuf=null, bounceBufLoading=false;
+let bounceBuf=null, bounceBufLoading=false, accelBuf=null;
+function playAccelSE(){
+  if(!soundOn) return;
+  if(accelBuf && audioCtx){
+    try{ const src=audioCtx.createBufferSource(); src.buffer=accelBuf; src.connect(seFileGain||seMaster||audioCtx.destination); src.start(); return; }catch(e){}
+  }
+  playSE(seAccel);
+}
 function playBounceSE(){
   const n=performance.now(); if(n-lastBounceSEAt<50) return; lastBounceSEAt=n;
   if(!soundOn) return;
@@ -224,7 +232,7 @@ let seMaster = null;
 let bgmGain = null, seFileGain = null, mediaRouted = false;
 function applyVolumes(){
   bgm.volume = mediaRouted ? 1 : volBgm/100;
-  [seClear, seFail, seMakeout, seBounce].forEach(a=>{ a.volume = mediaRouted ? 1 : volSe/100; });
+  [seClear, seFail, seMakeout, seBounce, seAccel].forEach(a=>{ a.volume = mediaRouted ? 1 : volSe/100; });
   if(bgmGain) bgmGain.gain.value = volBgm/100;
   if(seFileGain) seFileGain.gain.value = volSe/100;
   if(seMaster) seMaster.gain.value = volSe/100;
@@ -248,12 +256,13 @@ function ensureAudio(){
       bgmGain.connect(audioCtx.destination);
       seFileGain = audioCtx.createGain(); seFileGain.gain.value = volSe/100;
       seFileGain.connect(audioCtx.destination);
-      [seClear, seFail, seMakeout, seBounce].forEach(a=>{ try{ audioCtx.createMediaElementSource(a).connect(seFileGain); }catch(e){} });
+      [seClear, seFail, seMakeout, seBounce, seAccel].forEach(a=>{ try{ audioCtx.createMediaElementSource(a).connect(seFileGain); }catch(e){} });
       mediaRouted = true;
       applyVolumes();
       if(!bounceBuf && !bounceBufLoading){
         bounceBufLoading = true;
         fetch('se_bounce.mp3').then(r=>r.arrayBuffer()).then(ab=>audioCtx.decodeAudioData(ab)).then(buf=>{ bounceBuf=buf; }).catch(()=>{});
+        fetch('se_accel.mp3').then(r=>r.arrayBuffer()).then(ab=>audioCtx.decodeAudioData(ab)).then(buf=>{ accelBuf=buf; }).catch(()=>{});
       }
     }catch(e){}
   }
@@ -496,7 +505,7 @@ function physics(){
         const spd=Math.hypot(kocchi.vx,kocchi.vy);
         const ns=Math.min(spd*1.9+2.5, 23);
         kocchi.vx=kocchi.vx/spd*ns; kocchi.vy=kocchi.vy/spd*ns;
-        sfxAccel();
+        playAccelSE();
         for(let j=0;j<8;j++) particles.push({x:pt[0],y:pt[1],vx:(Math.random()-0.5)*3,vy:-Math.random()*2-1,life:1,s:8+Math.random()*8});
       }
     }
