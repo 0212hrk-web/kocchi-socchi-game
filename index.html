@@ -67,6 +67,16 @@
   .clear-actions button{flex:1;padding:12px 6px;border-radius:14px;border:none;font-weight:800;font-size:13px;cursor:pointer}
   .btn-next{background:#ff5a8a;color:#fff}
   .btn-sub{background:#fff0f3;color:#c9184a;border:1.5px solid #ffc2d1 !important}
+  /* Makeout flash */
+  #makeoutFlash{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:15;pointer-events:none;overflow:hidden}
+  #makeoutFlash.show{display:flex}
+  #makeoutFlash .flash-bg{position:absolute;inset:0;background:radial-gradient(circle,rgba(255,90,138,.35),rgba(255,90,138,0) 70%);animation:flashPulse .5s ease-in-out infinite alternate}
+  @keyframes flashPulse{from{opacity:.5}to{opacity:1}}
+  .makeout-text{position:relative;font-size:58px;font-weight:900;letter-spacing:.02em;color:#fff;-webkit-text-stroke:2px #c9184a;text-shadow:0 0 18px #ff5a8a,0 4px 0 #c9184a,0 8px 24px rgba(0,0,0,.35);background:linear-gradient(90deg,#ff5a8a,#ffd60a,#3a86ff,#ff5a8a);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:makeoutPop .9s cubic-bezier(.2,1.6,.4,1) both, rainbowShift 1.2s linear infinite;text-align:center;line-height:1.05;transform:rotate(-4deg)}
+  @keyframes makeoutPop{0%{transform:scale(.2) rotate(-14deg);opacity:0}55%{transform:scale(1.25) rotate(2deg);opacity:1}75%{transform:scale(.95) rotate(-4deg)}100%{transform:scale(1.05) rotate(-4deg)}}
+  @keyframes rainbowShift{from{background-position:0% 0}to{background-position:300% 0}}
+  .makeout-sub{position:relative;text-align:center;font-size:15px;font-weight:900;color:#fff;text-shadow:0 2px 8px #c9184a;margin-top:6px;animation:makeoutPop .9s .1s cubic-bezier(.2,1.6,.4,1) both}
+  .makeout-col{display:flex;flex-direction:column;align-items:center;position:relative}
   /* howto */
   #howto{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:30}
   #howto.show{display:flex}
@@ -85,6 +95,7 @@
       <p>こっちを引っ張って、逆方向に飛ばそう<br>壁で反射して、そっちにくっつけたらクリア！</p>
       <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
       <div class="progress-text" id="progressText">0 / 20 クリア</div>
+      <button id="soundBtn2" style="margin-top:8px;border:none;background:#fff;color:#c9184a;font-weight:800;font-size:12px;padding:6px 14px;border-radius:99px;cursor:pointer">🔊 音：オン（タップでBGM開始）</button>
     </div>
     <div id="stageScroll">
       <div class="path-wrap" id="pathWrap">
@@ -103,13 +114,15 @@
       <div class="shot-badge" id="shotBadge">あと 3 回</div>
       <button class="icon-btn" id="retryBtn" title="やりなおし">↺</button>
       <button class="icon-btn" id="helpBtn" title="遊び方">?</button>
+      <button class="icon-btn" id="soundBtn" title="音のオン・オフ">🔊</button>
     </div>
     <div id="canvasWrap">
       <canvas id="gameCanvas" width="400" height="640"></canvas>
+      <div id="makeoutFlash"><div class="flash-bg"></div><div class="makeout-col"><div class="makeout-text">Make out!!</div><div class="makeout-sub">💕 くっついた！ 💕</div></div></div>
       <div id="clearOverlay">
         <div class="clear-card">
           <div class="big">💕</div>
-          <h2>くっついた！クリア！</h2>
+          <h2>Make out!! クリア！</h2>
           <p id="clearText">こっちとそっちがくっつきました</p>
           <div class="clear-actions">
             <button class="btn-sub" id="replayBtn">もう一度</button>
@@ -185,6 +198,60 @@ const STAGES=[
  {sub:"大きな島が2つ", k:[200,575], s:[200,65], walls:[{x:45,y:360,w:110,h:80},{x:245,y:200,w:110,h:80}], limit:5},
  {sub:"最終ステージ！全部使おう", k:[60,560], s:[340,90], walls:[{x:0,y:430,w:240,h:14},{x:160,y:290,w:240,h:14},{x:110,y:150,w:16,h:90},{x:274,y:400,w:16,h:90}], limit:6},
 ];
+
+
+// ========== 音（BGM＋効果音） ==========
+const bgm = new Audio('bgm.mp3');
+bgm.loop = true;
+bgm.volume = 0.45;
+let soundOn = true;
+let bgmStarted = false;
+let audioCtx = null;
+function ensureAudio(){
+  if(!audioCtx){ try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(audioCtx && audioCtx.state==='suspended') audioCtx.resume();
+  if(soundOn && !bgmStarted){
+    bgm.play().then(()=>{ bgmStarted=true; }).catch(()=>{});
+  } else if(soundOn && bgm.paused && bgmStarted){
+    bgm.play().catch(()=>{});
+  }
+}
+function setSound(on){
+  soundOn = on;
+  document.getElementById('soundBtn').textContent = on ? '🔊' : '🔇';
+  const b2=document.getElementById('soundBtn2');
+  if(b2) b2.textContent = on ? '🔊 音：オン（タップでBGM開始）' : '🔇 音：オフ';
+  if(on){ ensureAudio(); } else { bgm.pause(); }
+}
+function tone(freq, dur, type='sine', vol=0.18, delay=0, slideTo=null){
+  if(!soundOn || !audioCtx) return;
+  const t0 = audioCtx.currentTime + delay;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t0);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0+dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0+0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(t0); o.stop(t0+dur+0.05);
+}
+function sfxLaunch(power){ tone(300, 0.22, 'sine', 0.15, 0, 300+power*55); }
+let lastBounceAt = 0;
+function sfxBounce(){
+  const now = performance.now();
+  if(now - lastBounceAt < 90) return;
+  lastBounceAt = now;
+  tone(520, 0.07, 'triangle', 0.10);
+}
+function sfxClear(){
+  // キラキラ上昇アルペジオ＋和音
+  [523,659,784,1047].forEach((f,i)=>tone(f, 0.28, 'triangle', 0.20, i*0.09));
+  tone(1319, 0.5, 'sine', 0.20, 0.38);
+  tone(1568, 0.55, 'sine', 0.14, 0.42);
+  [523,659,784].forEach(f=>tone(f, 0.6, 'sine', 0.10, 0.4));
+}
+document.addEventListener('pointerdown', ensureAudio, {passive:true});
 
 // ========== 進行状況 ==========
 const SAVE_KEY='kocchiSocchiSaveV1';
@@ -265,6 +332,7 @@ function startStage(num){
   updateShotBadge();
   document.getElementById('clearOverlay').classList.remove('show');
   document.getElementById('failOverlay').classList.remove('show');
+  document.getElementById('makeoutFlash').classList.remove('show');
   document.getElementById('selectScreen').style.display='none';
   document.getElementById('gameScreen').style.display='flex';
   fitCanvas();
@@ -301,10 +369,10 @@ function physics(){
   kocchi.vx*=0.985; kocchi.vy*=0.985;
   if(Math.hypot(kocchi.vx,kocchi.vy)<0.18){ kocchi.vx=0; kocchi.vy=0; }
   // 外壁
-  if(kocchi.x<R){kocchi.x=R;kocchi.vx=Math.abs(kocchi.vx)*0.92;}
-  if(kocchi.x>W-R){kocchi.x=W-R;kocchi.vx=-Math.abs(kocchi.vx)*0.92;}
-  if(kocchi.y<R){kocchi.y=R;kocchi.vy=Math.abs(kocchi.vy)*0.92;}
-  if(kocchi.y>H-R){kocchi.y=H-R;kocchi.vy=-Math.abs(kocchi.vy)*0.92;}
+  if(kocchi.x<R){kocchi.x=R;if(kocchi.vx<0) sfxBounce();kocchi.vx=Math.abs(kocchi.vx)*0.92;}
+  if(kocchi.x>W-R){kocchi.x=W-R;if(kocchi.vx>0) sfxBounce();kocchi.vx=-Math.abs(kocchi.vx)*0.92;}
+  if(kocchi.y<R){kocchi.y=R;if(kocchi.vy<0) sfxBounce();kocchi.vy=Math.abs(kocchi.vy)*0.92;}
+  if(kocchi.y>H-R){kocchi.y=H-R;if(kocchi.vy>0) sfxBounce();kocchi.vy=-Math.abs(kocchi.vy)*0.92;}
   // 内壁（円 vs 矩形）
   for(const w of walls){
     const nx=Math.max(w.x,Math.min(kocchi.x,w.x+w.w));
@@ -318,7 +386,7 @@ function physics(){
       if(d2===0){ ox=0; oy=-1; }
       kocchi.x=nx+ox*R; kocchi.y=ny+oy*R;
       const dot=kocchi.vx*ox+kocchi.vy*oy;
-      if(dot<0){ kocchi.vx-=2*dot*ox; kocchi.vy-=2*dot*oy; kocchi.vx*=0.92; kocchi.vy*=0.92; }
+      if(dot<0){ sfxBounce(); kocchi.vx-=2*dot*ox; kocchi.vy-=2*dot*oy; kocchi.vx*=0.92; kocchi.vy*=0.92; }
     }
   }
   // そっちとの接触
@@ -329,18 +397,21 @@ function physics(){
     // くっつく位置に寄せる
     kocchi.x=socchi.x+(kocchi.x-socchi.x)*0.45;
     kocchi.y=socchi.y+(kocchi.y-socchi.y)*0.45;
-    for(let i=0;i<26;i++){
+    sfxClear();
+    document.getElementById('makeoutFlash').classList.add('show');
+    for(let i=0;i<46;i++){
       particles.push({x:(kocchi.x+socchi.x)/2,y:(kocchi.y+socchi.y)/2,vx:(Math.random()-0.5)*3.4,vy:-Math.random()*3-1,life:1,s:10+Math.random()*12});
     }
     if(!save.cleared.includes(currentStage)) save.cleared.push(currentStage);
     if(save.unlocked<Math.min(20,currentStage+1)) save.unlocked=Math.min(20,currentStage+1);
     persist();
     setTimeout(()=>{
+      document.getElementById('makeoutFlash').classList.remove('show');
       document.getElementById('clearText').textContent=
         currentStage===20 ? '全20ステージ制覇！おめでとう💕' : `ステージ${currentStage}クリア！ ${shots}ショットでくっつきました`;
       document.getElementById('nextBtn').textContent= currentStage===20 ? '全クリア🎉' : '次へ ›';
       document.getElementById('clearOverlay').classList.add('show');
-    },650);
+    },1600);
   }
 }
 
@@ -476,6 +547,7 @@ canvas.addEventListener('pointerup',e=>{
     kocchi.vy=Math.sin(ang)*power;
     shots++;
     updateShotBadge();
+    sfxLaunch(power);
   }
   dragStart=null; dragNow=null;
 });
@@ -492,6 +564,8 @@ document.getElementById('nextBtn').onclick=()=>{
 document.getElementById('failRetryBtn').onclick=()=>startStage(currentStage);
 document.getElementById('failToSelectBtn').onclick=showSelect;
 document.getElementById('helpBtn').onclick=()=>document.getElementById('howto').classList.add('show');
+document.getElementById('soundBtn').onclick=()=>setSound(!soundOn);
+document.getElementById('soundBtn2').onclick=()=>setSound(!soundOn);
 document.getElementById('howtoClose').onclick=()=>document.getElementById('howto').classList.remove('show');
 document.getElementById('howto').addEventListener('click',e=>{ if(e.target.id==='howto') e.target.classList.remove('show'); });
 
