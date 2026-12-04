@@ -203,6 +203,7 @@ const bgm = new Audio('bgm.mp3');
 const seClear = new Audio('se_clear.mp3'); seClear.volume=0.95;
 const seFail = new Audio('se_fail.mp3'); seFail.volume=0.95;
 const seMakeout = new Audio('se_makeout.mp3'); seMakeout.volume=0.95;
+const seMakeout2 = new Audio('se_makeout2.mp3'); seMakeout2.volume=0.95;
 const seBounce = new Audio('se_bounce.mp3'); seBounce.volume=0.9;
 const seAccel = new Audio('se_accel.mp3'); seAccel.volume=0.95;
 let lastBounceSEAt=0;
@@ -232,7 +233,7 @@ let seMaster = null;
 let bgmGain = null, seFileGain = null, mediaRouted = false;
 function applyVolumes(){
   bgm.volume = mediaRouted ? 1 : volBgm/100;
-  [seClear, seFail, seMakeout, seBounce, seAccel].forEach(a=>{ a.volume = mediaRouted ? 1 : volSe/100; });
+  [seClear, seFail, seMakeout, seMakeout2, seBounce, seAccel].forEach(a=>{ a.volume = mediaRouted ? 1 : volSe/100; });
   if(bgmGain) bgmGain.gain.value = volBgm/100;
   if(seFileGain) seFileGain.gain.value = volSe/100;
   if(seMaster) seMaster.gain.value = volSe/100;
@@ -256,7 +257,7 @@ function ensureAudio(){
       bgmGain.connect(audioCtx.destination);
       seFileGain = audioCtx.createGain(); seFileGain.gain.value = volSe/100;
       seFileGain.connect(audioCtx.destination);
-      [seClear, seFail, seMakeout, seBounce, seAccel].forEach(a=>{ try{ audioCtx.createMediaElementSource(a).connect(seFileGain); }catch(e){} });
+      [seClear, seFail, seMakeout, seMakeout2, seBounce, seAccel].forEach(a=>{ try{ audioCtx.createMediaElementSource(a).connect(seFileGain); }catch(e){} });
       mediaRouted = true;
       applyVolumes();
       if(!bounceBuf && !bounceBufLoading){
@@ -551,7 +552,7 @@ function physics(){
     // くっつく位置に寄せる
     kocchi.x=socchi.x+(kocchi.x-socchi.x)*0.45;
     kocchi.y=socchi.y+(kocchi.y-socchi.y)*0.45;
-    playSE(seClear); setTimeout(()=>playSE(seMakeout), 320);
+    playSE(seClear); setTimeout(()=>playSE(Math.random()<0.5 ? seMakeout : seMakeout2), 320);
     document.getElementById('makeoutFlash').classList.add('show');
     for(let i=0;i<46;i++){
       particles.push({x:(kocchi.x+socchi.x)/2,y:(kocchi.y+socchi.y)/2,vx:(Math.random()-0.5)*3.4,vy:-Math.random()*3-1,life:1,s:10+Math.random()*12});
