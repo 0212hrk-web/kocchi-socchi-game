@@ -187,6 +187,9 @@ const STAGES=[{"sub":"まっすぐくっつけよう","k":[200,520],"s":[200,130
 
 // ========== 音（BGM＋効果音） ==========
 const bgm = new Audio('bgm.mp3');
+const seClear = new Audio('se_clear.mp3'); seClear.volume=0.95;
+const seFail = new Audio('se_fail.mp3'); seFail.volume=0.95;
+function playSE(a){ if(!soundOn) return; try{ a.currentTime=0; a.play().catch(()=>{}); }catch(e){} }
 bgm.loop = true;
 bgm.volume = 0.45;
 let soundOn = true;
@@ -235,7 +238,7 @@ function sfxWarp(){ tone(300,0.35,'sine',0.18,0,1200); tone(1200,0.3,'sine',0.12
 function sfxSpike(){ tone(150,0.35,'sawtooth',0.22); tone(110,0.4,'sawtooth',0.18,0.08); }
 function doFail(msg){
   if(failed||cleared) return;
-  failed=true; kocchi.vx=0; kocchi.vy=0;
+  failed=true; kocchi.vx=0; kocchi.vy=0; playSE(seFail);
   document.getElementById('failText').textContent=msg;
   setTimeout(()=>document.getElementById('failOverlay').classList.add('show'),350);
 }
@@ -360,7 +363,7 @@ function physics(){
     if(!failTimer){
       failTimer=setTimeout(()=>{
         if(!cleared && shotsLeft()<=0 && !isMoving()){
-          failed=true;
+          failed=true; playSE(seFail);
           document.getElementById('failText').textContent=`ステージ${currentStage}は ${shotLimit} 回まででした。角度と強さを変えてみよう`;
           document.getElementById('failOverlay').classList.add('show');
         }
@@ -479,7 +482,7 @@ function physics(){
     // くっつく位置に寄せる
     kocchi.x=socchi.x+(kocchi.x-socchi.x)*0.45;
     kocchi.y=socchi.y+(kocchi.y-socchi.y)*0.45;
-    sfxClear();
+    playSE(seClear);
     document.getElementById('makeoutFlash').classList.add('show');
     for(let i=0;i<46;i++){
       particles.push({x:(kocchi.x+socchi.x)/2,y:(kocchi.y+socchi.y)/2,vx:(Math.random()-0.5)*3.4,vy:-Math.random()*3-1,life:1,s:10+Math.random()*12});
