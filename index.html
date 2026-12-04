@@ -213,9 +213,12 @@ const VOL_KEY = 'kocchiSocchiVolV1';
 let volBgm = 45, volSe = 90;
 try{ const v = JSON.parse(localStorage.getItem(VOL_KEY) || 'null'); if(v && typeof v.b==='number'){ volBgm=v.b; volSe=v.s; } }catch(e){}
 let seMaster = null;
+let bgmGain = null, seFileGain = null, mediaRouted = false;
 function applyVolumes(){
-  bgm.volume = volBgm/100;
-  [seClear, seFail, seMakeout, seBounce].forEach(a=>{ a.volume = volSe/100; });
+  bgm.volume = mediaRouted ? 1 : volBgm/100;
+  [seClear, seFail, seMakeout, seBounce].forEach(a=>{ a.volume = mediaRouted ? 1 : volSe/100; });
+  if(bgmGain) bgmGain.gain.value = volBgm/100;
+  if(seFileGain) seFileGain.gain.value = volSe/100;
   if(seMaster) seMaster.gain.value = volSe/100;
   document.querySelectorAll('.volBgm').forEach(el=>{ el.value = volBgm; });
   document.querySelectorAll('.volSe').forEach(el=>{ el.value = volSe; });
@@ -230,6 +233,18 @@ let audioCtx = null;
 function ensureAudio(){
   if(!audioCtx){ try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
   if(audioCtx && !seMaster){ seMaster = audioCtx.createGain(); seMaster.gain.value = volSe/100; seMaster.connect(audioCtx.destination); }
+  if(audioCtx && !mediaRouted){
+    try{
+      bgmGain = audioCtx.createGain(); bgmGain.gain.value = volBgm/100;
+      audioCtx.createMediaElementSource(bgm).connect(bgmGain);
+      bgmGain.connect(audioCtx.destination);
+      seFileGain = audioCtx.createGain(); seFileGain.gain.value = volSe/100;
+      seFileGain.connect(audioCtx.destination);
+      [seClear, seFail, seMakeout, seBounce].forEach(a=>{ try{ audioCtx.createMediaElementSource(a).connect(seFileGain); }catch(e){} });
+      mediaRouted = true;
+      applyVolumes();
+    }catch(e){}
+  }
   if(audioCtx && audioCtx.state==='suspended') audioCtx.resume();
   if(soundOn && !bgmStarted){
     bgm.play().then(()=>{ bgmStarted=true; }).catch(()=>{});
