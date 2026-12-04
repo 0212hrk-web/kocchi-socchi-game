@@ -44,6 +44,8 @@
   .game-title b{font-size:15px;color:#c9184a}
   .game-title span{display:block;font-size:11px;color:#888;margin-top:1px}
   .shot-badge{background:#3a86ff;color:#fff;font-size:11px;font-weight:800;padding:6px 9px;border-radius:99px;white-space:nowrap}
+  .shot-badge.low{background:#e63946}
+  .shot-badge.empty{background:#888}
   #canvasWrap{flex:1;position:relative;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#3d1a33,#1a0f1e 70%);padding:10px}
   canvas{background:#fff8fa;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.45);touch-action:none;display:block}
   .game-bottom{background:#fff;padding:10px 14px 14px;flex-shrink:0;border-top:2px solid #ffe0e8;text-align:center}
@@ -54,6 +56,8 @@
   /* clear overlay */
   #clearOverlay{position:absolute;inset:0;background:rgba(43,18,32,.72);display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
   #clearOverlay.show{display:flex}
+  #failOverlay{position:absolute;inset:0;background:rgba(20,10,30,.72);display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
+  #failOverlay.show{display:flex}
   .clear-card{background:#fff;border-radius:24px;padding:26px 20px;text-align:center;width:100%;max-width:320px;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
   @keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
   .clear-card .big{font-size:42px}
@@ -78,7 +82,7 @@
   <div id="selectScreen">
     <div class="select-header">
       <h1><small>💕 こっちとそっちの</small>ドキドキ Make out ゲーム</h1>
-      <p>こっちをフリックして滑らせよう<br>壁で反射して、そっちにくっつけたらクリア！</p>
+      <p>こっちを引っ張って、逆方向に飛ばそう<br>壁で反射して、そっちにくっつけたらクリア！</p>
       <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
       <div class="progress-text" id="progressText">0 / 20 クリア</div>
     </div>
@@ -96,7 +100,7 @@
     <div class="game-top">
       <button class="icon-btn" id="backBtn" title="ステージ選択へ">‹</button>
       <div class="game-title"><b id="stageTitle">STAGE 1</b><span id="stageSub">まっすぐくっつけよう</span></div>
-      <div class="shot-badge" id="shotBadge">0 ショット</div>
+      <div class="shot-badge" id="shotBadge">あと 3 回</div>
       <button class="icon-btn" id="retryBtn" title="やりなおし">↺</button>
       <button class="icon-btn" id="helpBtn" title="遊び方">?</button>
     </div>
@@ -114,22 +118,33 @@
           </div>
         </div>
       </div>
+      <div id="failOverlay">
+        <div class="clear-card">
+          <div class="big">💔</div>
+          <h2>回数が終わっちゃった…</h2>
+          <p id="failText">引っ張れる回数を使い切りました</p>
+          <div class="clear-actions">
+            <button class="btn-sub" id="failToSelectBtn">選択へ</button>
+            <button class="btn-next" id="failRetryBtn">もう一度挑戦</button>
+          </div>
+        </div>
+      </div>
       <div id="howto">
         <div class="howto-card">
           <h3>遊び方</h3>
           <ul>
-            <li><b style="color:#3a86ff">こっち（青）</b>を指でドラッグして、離すとその方向に滑ります</li>
-            <li>ドラッグが長いほど強く滑ります。矢印と下のパワーゲージを見てね</li>
+            <li><b style="color:#3a86ff">こっち（青）</b>を指で引っ張って離すと、<b>引っ張った方向の逆</b>に飛びます（パチンコ方式）</li>
+            <li>長く引っ張るほど強く飛びます。矢印は飛ぶ方向、下のパワーゲージは強さです</li>
             <li>壁に当たると反射します。カーリングみたいに狙ってね</li>
             <li><b style="color:#ff5a8a">そっち（ピンク）</b>に当たってくっつけばクリア！</li>
-            <li>止まったら何度でも打ち直せます</li>
+            <li>引っ張れる回数はステージごとに決まっています。上に「あと ○ 回」と出ます。使い切ると失敗です</li>
           </ul>
           <button id="howtoClose">閉じる</button>
         </div>
       </div>
     </div>
     <div class="game-bottom">
-      <p>👆 <b>こっち</b>をドラッグして離そう — 壁の反射を使って <b>そっち</b> にくっつけよう</p>
+      <p>👆 <b>こっち</b>を引っ張って離そう — <b>逆方向</b>に飛ぶよ。壁の反射を使って <b>そっち</b> にくっつけよう</p>
       <div class="power-wrap"><div id="powerFill"></div></div>
     </div>
   </div>
@@ -149,26 +164,26 @@ loadChar(SOCCHI_SRC, im=>socchiImg=im);
 // ========== ステージデータ ==========
 // 座標は 400 x 640 のステージ内。walls: {x,y,w,h}
 const STAGES=[
- {sub:"まっすぐくっつけよう", k:[200,520], s:[200,130], walls:[]},
- {sub:"ななめに狙おう", k:[80,520], s:[320,130], walls:[]},
- {sub:"真ん中の隙間を通そう", k:[200,540], s:[200,110], walls:[{x:0,y:315,w:150,h:16},{x:250,y:315,w:150,h:16}]},
- {sub:"横壁をかわそう", k:[200,540], s:[200,100], walls:[{x:55,y:320,w:290,h:16}]},
- {sub:"2枚の壁の間を抜けよう", k:[200,550], s:[200,95], walls:[{x:0,y:400,w:260,h:16},{x:140,y:220,w:260,h:16}]},
- {sub:"そっちは箱の中", k:[200,545], s:[200,135], walls:[{x:110,y:90,w:16,h:110},{x:274,y:90,w:16,h:110},{x:110,y:90,w:180,h:16}]},
- {sub:"反射を1回使おう", k:[70,540], s:[330,540], walls:[{x:185,y:180,w:30,h:280}]},
- {sub:"ジグザグを抜けよう", k:[200,560], s:[200,80], walls:[{x:0,y:450,w:280,h:16},{x:120,y:320,w:280,h:16},{x:0,y:190,w:280,h:16}]},
- {sub:"真ん中の島を回ろう", k:[200,550], s:[200,95], walls:[{x:155,y:270,w:90,h:90}]},
- {sub:"狭い通路を通そう", k:[60,540], s:[340,110], walls:[{x:150,y:0,w:16,h:430},{x:234,y:210,w:16,h:430}]},
- {sub:"コの字を攻略しよう", k:[70,100], s:[330,540], walls:[{x:70,y:300,w:260,h:16},{x:70,y:300,w:16,h:160}]},
- {sub:"壁だらけ！隙間を探そう", k:[200,560], s:[200,75], walls:[{x:0,y:470,w:170,h:14},{x:230,y:470,w:170,h:14},{x:0,y:350,w:170,h:14},{x:230,y:350,w:170,h:14},{x:0,y:230,w:170,h:14},{x:230,y:230,w:170,h:14}]},
- {sub:"そっちは隅っこ", k:[200,320], s:[45,45], walls:[{x:0,y:160,w:250,h:16},{x:150,y:480,w:250,h:16}]},
- {sub:"十字の真ん中を抜けよう", k:[200,560], s:[200,80], walls:[{x:192,y:220,w:16,h:200},{x:100,y:312,w:200,h:16}]},
- {sub:"ダブル反射に挑戦", k:[50,580], s:[350,60], walls:[{x:130,y:200,w:16,h:240},{x:254,y:200,w:16,h:240}]},
- {sub:"迷路みたいなステージ", k:[55,575], s:[345,65], walls:[{x:0,y:480,w:300,h:14},{x:100,y:360,w:300,h:14},{x:0,y:240,w:300,h:14}]},
- {sub:"守られたそっち", k:[200,560], s:[200,120], walls:[{x:105,y:185,w:190,h:14},{x:105,y:60,w:14,h:139},{x:281,y:60,w:14,h:139},{x:155,y:330,w:90,h:14}]},
- {sub:"細い隙間だけが頼り", k:[200,560], s:[200,80], walls:[{x:0,y:380,w:175,h:16},{x:225,y:380,w:175,h:16},{x:0,y:230,w:175,h:16},{x:225,y:230,w:175,h:16}]},
- {sub:"大きな島が2つ", k:[200,575], s:[200,65], walls:[{x:45,y:360,w:110,h:80},{x:245,y:200,w:110,h:80}]},
- {sub:"最終ステージ！全部使おう", k:[60,560], s:[340,90], walls:[{x:0,y:430,w:240,h:14},{x:160,y:290,w:240,h:14},{x:110,y:150,w:16,h:90},{x:274,y:400,w:16,h:90}]},
+ {sub:"まっすぐくっつけよう", k:[200,520], s:[200,130], walls:[], limit:3},
+ {sub:"ななめに狙おう", k:[80,520], s:[320,130], walls:[], limit:3},
+ {sub:"真ん中の隙間を通そう", k:[200,540], s:[200,110], walls:[{x:0,y:315,w:150,h:16},{x:250,y:315,w:150,h:16}], limit:3},
+ {sub:"横壁をかわそう", k:[200,540], s:[200,100], walls:[{x:55,y:320,w:290,h:16}], limit:3},
+ {sub:"2枚の壁の間を抜けよう", k:[200,550], s:[200,95], walls:[{x:0,y:400,w:260,h:16},{x:140,y:220,w:260,h:16}], limit:4},
+ {sub:"そっちは箱の中", k:[200,545], s:[200,135], walls:[{x:110,y:90,w:16,h:110},{x:274,y:90,w:16,h:110},{x:110,y:90,w:180,h:16}], limit:4},
+ {sub:"反射を1回使おう", k:[70,540], s:[330,540], walls:[{x:185,y:180,w:30,h:280}], limit:3},
+ {sub:"ジグザグを抜けよう", k:[200,560], s:[200,80], walls:[{x:0,y:450,w:280,h:16},{x:120,y:320,w:280,h:16},{x:0,y:190,w:280,h:16}], limit:5},
+ {sub:"真ん中の島を回ろう", k:[200,550], s:[200,95], walls:[{x:155,y:270,w:90,h:90}], limit:3},
+ {sub:"狭い通路を通そう", k:[60,540], s:[340,110], walls:[{x:150,y:0,w:16,h:430},{x:234,y:210,w:16,h:430}], limit:4},
+ {sub:"コの字を攻略しよう", k:[70,100], s:[330,540], walls:[{x:70,y:300,w:260,h:16},{x:70,y:300,w:16,h:160}], limit:4},
+ {sub:"壁だらけ！隙間を探そう", k:[200,560], s:[200,75], walls:[{x:0,y:470,w:170,h:14},{x:230,y:470,w:170,h:14},{x:0,y:350,w:170,h:14},{x:230,y:350,w:170,h:14},{x:0,y:230,w:170,h:14},{x:230,y:230,w:170,h:14}], limit:6},
+ {sub:"そっちは隅っこ", k:[200,320], s:[45,45], walls:[{x:0,y:160,w:250,h:16},{x:150,y:480,w:250,h:16}], limit:4},
+ {sub:"十字の真ん中を抜けよう", k:[200,560], s:[200,80], walls:[{x:192,y:220,w:16,h:200},{x:100,y:312,w:200,h:16}], limit:4},
+ {sub:"ダブル反射に挑戦", k:[50,580], s:[350,60], walls:[{x:130,y:200,w:16,h:240},{x:254,y:200,w:16,h:240}], limit:4},
+ {sub:"迷路みたいなステージ", k:[55,575], s:[345,65], walls:[{x:0,y:480,w:300,h:14},{x:100,y:360,w:300,h:14},{x:0,y:240,w:300,h:14}], limit:5},
+ {sub:"守られたそっち", k:[200,560], s:[200,120], walls:[{x:105,y:185,w:190,h:14},{x:105,y:60,w:14,h:139},{x:281,y:60,w:14,h:139},{x:155,y:330,w:90,h:14}], limit:5},
+ {sub:"細い隙間だけが頼り", k:[200,560], s:[200,80], walls:[{x:0,y:380,w:175,h:16},{x:225,y:380,w:175,h:16},{x:0,y:230,w:175,h:16},{x:225,y:230,w:175,h:16}], limit:5},
+ {sub:"大きな島が2つ", k:[200,575], s:[200,65], walls:[{x:45,y:360,w:110,h:80},{x:245,y:200,w:110,h:80}], limit:5},
+ {sub:"最終ステージ！全部使おう", k:[60,560], s:[340,90], walls:[{x:0,y:430,w:240,h:14},{x:160,y:290,w:240,h:14},{x:110,y:150,w:16,h:90},{x:274,y:400,w:16,h:90}], limit:6},
 ];
 
 // ========== 進行状況 ==========
@@ -200,7 +215,7 @@ function renderSelect(){
         <span class="heart-num" style="color:${textColor}">${locked?'🔒':num}<small>STAGE</small></span>
         ${cleared?'<span class="clear-badge">CLEAR</span>':''}
       </button>
-      <span class="stage-label">${locked?'まだ遊べない':st.sub}</span>`;
+      <span class="stage-label">${locked?'まだ遊べない':st.sub+' ・ '+st.limit+'回まで'}</span>`;
     pathWrap.appendChild(node);
   });
   pathWrap.querySelectorAll('.heart-btn:not(.locked)').forEach(btn=>{
@@ -220,7 +235,7 @@ function showSelect(){
 const canvas=document.getElementById('gameCanvas');
 const ctx=canvas.getContext('2d');
 const W=400,H=640,R=24;
-let currentStage=1, shots=0, cleared=false, clearTimer=0;
+let currentStage=1, shots=0, cleared=false, failed=false, failTimer=null, shotLimit=3;
 let kocchi={x:200,y:520,vx:0,vy:0};
 let socchi={x:200,y:130};
 let walls=[];
@@ -243,12 +258,13 @@ function startStage(num){
   kocchi={x:st.k[0],y:st.k[1],vx:0,vy:0};
   socchi={x:st.s[0],y:st.s[1]};
   walls=st.walls;
-  shots=0; cleared=false; clearTimer=0; particles=[];
+  shots=0; cleared=false; failed=false; shotLimit=st.limit||3; if(failTimer){clearTimeout(failTimer); failTimer=null;} particles=[];
   dragging=false; dragStart=null; dragNow=null;
   document.getElementById('stageTitle').textContent='STAGE '+num;
   document.getElementById('stageSub').textContent=st.sub;
-  document.getElementById('shotBadge').textContent='0 ショット';
+  updateShotBadge();
   document.getElementById('clearOverlay').classList.remove('show');
+  document.getElementById('failOverlay').classList.remove('show');
   document.getElementById('selectScreen').style.display='none';
   document.getElementById('gameScreen').style.display='flex';
   fitCanvas();
@@ -256,10 +272,31 @@ function startStage(num){
   loop();
 }
 
+function shotsLeft(){ return Math.max(0, shotLimit - shots); }
+function updateShotBadge(){
+  const b=document.getElementById('shotBadge');
+  const left=shotsLeft();
+  b.textContent='あと '+left+' 回';
+  b.classList.toggle('low', left===1);
+  b.classList.toggle('empty', left===0);
+}
 function isMoving(){ return Math.hypot(kocchi.vx,kocchi.vy)>0.18; }
 
 function physics(){
-  if(cleared) return;
+  if(cleared||failed) return;
+  // 失敗判定：止まっていて残り0回
+  if(shots>0 && shotsLeft()<=0 && !isMoving() && !dragging){
+    if(!failTimer){
+      failTimer=setTimeout(()=>{
+        if(!cleared && shotsLeft()<=0 && !isMoving()){
+          failed=true;
+          document.getElementById('failText').textContent=`ステージ${currentStage}は ${shotLimit} 回まででした。角度と強さを変えてみよう`;
+          document.getElementById('failOverlay').classList.add('show');
+        }
+        failTimer=null;
+      },450);
+    }
+  }
   kocchi.x+=kocchi.vx; kocchi.y+=kocchi.vy;
   kocchi.vx*=0.985; kocchi.vy*=0.985;
   if(Math.hypot(kocchi.vx,kocchi.vy)<0.18){ kocchi.vx=0; kocchi.vy=0; }
@@ -383,7 +420,7 @@ function draw(){
     const len=Math.hypot(dx,dy);
     if(len>8){
       const maxLen=130, cl=Math.min(len,maxLen);
-      const ang=Math.atan2(dy,dx);
+      const ang=Math.atan2(-dy,-dx); // 引っ張る方向の逆が飛ぶ方向
       const ex=kocchi.x+Math.cos(ang)*cl, ey=kocchi.y+Math.sin(ang)*cl;
       ctx.strokeStyle='#3a86ff'; ctx.lineWidth=4; ctx.lineCap='round';
       ctx.setLineDash([8,6]);
@@ -425,7 +462,7 @@ function getPos(e){
   return {x:(e.clientX-r.left)/r.width*W, y:(e.clientY-r.top)/r.height*H};
 }
 canvas.addEventListener('pointerdown',e=>{
-  if(cleared||isMoving()) return;
+  if(cleared||failed||isMoving()||shotsLeft()<=0) return;
   dragging=true; dragStart=getPos(e); dragNow=dragStart;
   canvas.setPointerCapture(e.pointerId);
 });
@@ -436,16 +473,16 @@ canvas.addEventListener('pointermove',e=>{
 canvas.addEventListener('pointerup',e=>{
   if(!dragging) return;
   dragging=false;
-  if(cleared||isMoving()){ dragStart=null; dragNow=null; return; }
+  if(cleared||failed||isMoving()||shotsLeft()<=0){ dragStart=null; dragNow=null; return; }
   const dx=dragNow.x-dragStart.x, dy=dragNow.y-dragStart.y;
   const len=Math.hypot(dx,dy);
   if(len>14){
     const power=Math.min(len,130)*0.115;
-    const ang=Math.atan2(dy,dx);
+    const ang=Math.atan2(-dy,-dx); // 逆方向に飛ばす
     kocchi.vx=Math.cos(ang)*power;
     kocchi.vy=Math.sin(ang)*power;
     shots++;
-    document.getElementById('shotBadge').textContent=shots+' ショット';
+    updateShotBadge();
   }
   dragStart=null; dragNow=null;
 });
@@ -459,6 +496,8 @@ document.getElementById('toSelectBtn').onclick=showSelect;
 document.getElementById('nextBtn').onclick=()=>{
   if(currentStage>=20){ showSelect(); } else { startStage(currentStage+1); }
 };
+document.getElementById('failRetryBtn').onclick=()=>startStage(currentStage);
+document.getElementById('failToSelectBtn').onclick=showSelect;
 document.getElementById('helpBtn').onclick=()=>document.getElementById('howto').classList.add('show');
 document.getElementById('howtoClose').onclick=()=>document.getElementById('howto').classList.remove('show');
 document.getElementById('howto').addEventListener('click',e=>{ if(e.target.id==='howto') e.target.classList.remove('show'); });
