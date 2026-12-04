@@ -206,7 +206,15 @@ const seFail = new Audio('se_fail.mp3'); seFail.volume=0.95;
 const seMakeout = new Audio('se_makeout.mp3'); seMakeout.volume=0.95;
 const seBounce = new Audio('se_bounce.mp3'); seBounce.volume=0.9;
 let lastBounceSEAt=0;
-function playBounceSE(){ const n=performance.now(); if(n-lastBounceSEAt<50) return; lastBounceSEAt=n; playSE(seBounce); }
+let bounceBuf=null, bounceBufLoading=false;
+function playBounceSE(){
+  const n=performance.now(); if(n-lastBounceSEAt<50) return; lastBounceSEAt=n;
+  if(!soundOn) return;
+  if(bounceBuf && audioCtx){
+    try{ const src=audioCtx.createBufferSource(); src.buffer=bounceBuf; src.connect(seFileGain||seMaster||audioCtx.destination); src.start(); return; }catch(e){}
+  }
+  playSE(seBounce);
+}
 function playSE(a){ if(!soundOn) return; try{ a.currentTime=0; a.play().catch(()=>{}); }catch(e){} }
 bgm.loop = true;
 // ===== 音量設定（BGM・効果音を別々に調整、保存される） =====
@@ -244,6 +252,10 @@ function ensureAudio(){
       [seClear, seFail, seMakeout, seBounce].forEach(a=>{ try{ audioCtx.createMediaElementSource(a).connect(seFileGain); }catch(e){} });
       mediaRouted = true;
       applyVolumes();
+      if(!bounceBuf && !bounceBufLoading){
+        bounceBufLoading = true;
+        fetch('se_bounce.mp3').then(r=>r.arrayBuffer()).then(ab=>audioCtx.decodeAudioData(ab)).then(buf=>{ bounceBuf=buf; }).catch(()=>{});
+      }
     }catch(e){}
   }
   if(audioCtx && audioCtx.state==='suspended') audioCtx.resume();
@@ -533,7 +545,7 @@ function physics(){
     // くっつく位置に寄せる
     kocchi.x=socchi.x+(kocchi.x-socchi.x)*0.45;
     kocchi.y=socchi.y+(kocchi.y-socchi.y)*0.45;
-    playSE(seClear); playSE(seMakeout);
+    playSE(seClear); setTimeout(()=>playSE(seMakeout), 320);
     document.getElementById('makeoutFlash').classList.add('show');
     for(let i=0;i<46;i++){
       particles.push({x:(kocchi.x+socchi.x)/2,y:(kocchi.y+socchi.y)/2,vx:(Math.random()-0.5)*3.4,vy:-Math.random()*3-1,life:1,s:10+Math.random()*12});
