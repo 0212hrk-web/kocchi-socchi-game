@@ -189,6 +189,9 @@ const bgm = new Audio('bgm.mp3');
 const seClear = new Audio('se_clear.mp3'); seClear.volume=0.95;
 const seFail = new Audio('se_fail.mp3'); seFail.volume=0.95;
 const seMakeout = new Audio('se_makeout.mp3'); seMakeout.volume=0.95;
+const seBounce = new Audio('se_bounce.mp3'); seBounce.volume=0.9;
+let lastBounceSEAt=0;
+function playBounceSE(){ const n=performance.now(); if(n-lastBounceSEAt<50) return; lastBounceSEAt=n; playSE(seBounce); }
 function playSE(a){ if(!soundOn) return; try{ a.currentTime=0; a.play().catch(()=>{}); }catch(e){} }
 bgm.loop = true;
 bgm.volume = 0.45;
@@ -373,10 +376,10 @@ function physics(){
   kocchi.vx*=0.985; kocchi.vy*=0.985;
   if(Math.hypot(kocchi.vx,kocchi.vy)<0.18){ kocchi.vx=0; kocchi.vy=0; }
   // 外壁
-  if(kocchi.x<R){kocchi.x=R;if(kocchi.vx<0) sfxBounce();kocchi.vx=Math.abs(kocchi.vx)*0.92;}
-  if(kocchi.x>W-R){kocchi.x=W-R;if(kocchi.vx>0) sfxBounce();kocchi.vx=-Math.abs(kocchi.vx)*0.92;}
-  if(kocchi.y<R){kocchi.y=R;if(kocchi.vy<0) sfxBounce();kocchi.vy=Math.abs(kocchi.vy)*0.92;}
-  if(kocchi.y>H-R){kocchi.y=H-R;if(kocchi.vy>0) sfxBounce();kocchi.vy=-Math.abs(kocchi.vy)*0.92;}
+  if(kocchi.x<R){kocchi.x=R;if(kocchi.vx<0) playBounceSE();kocchi.vx=Math.abs(kocchi.vx)*0.92;}
+  if(kocchi.x>W-R){kocchi.x=W-R;if(kocchi.vx>0) playBounceSE();kocchi.vx=-Math.abs(kocchi.vx)*0.92;}
+  if(kocchi.y<R){kocchi.y=R;if(kocchi.vy<0) playBounceSE();kocchi.vy=Math.abs(kocchi.vy)*0.92;}
+  if(kocchi.y>H-R){kocchi.y=H-R;if(kocchi.vy>0) playBounceSE();kocchi.vy=-Math.abs(kocchi.vy)*0.92;}
   // 内壁（円 vs 矩形）
   for(const w of walls){
     const nx=Math.max(w.x,Math.min(kocchi.x,w.x+w.w));
@@ -390,7 +393,7 @@ function physics(){
       if(d2===0){ ox=0; oy=-1; }
       kocchi.x=nx+ox*R; kocchi.y=ny+oy*R;
       const dot=kocchi.vx*ox+kocchi.vy*oy;
-      if(dot<0){ sfxBounce(); kocchi.vx-=2*dot*ox; kocchi.vy-=2*dot*oy; kocchi.vx*=0.92; kocchi.vy*=0.92; }
+      if(dot<0){ playBounceSE(); kocchi.vx-=2*dot*ox; kocchi.vy-=2*dot*oy; kocchi.vx*=0.92; kocchi.vy*=0.92; }
     }
   }
 
@@ -414,7 +417,7 @@ function physics(){
       // 回転による押し出し（接点の接線速度）
       const rx=nxp-r.cx, ry=nyp-r.cy;
       kocchi.vx+=(-ry*r.sp)*1.6; kocchi.vy+=(rx*r.sp)*1.6;
-      sfxBounce();
+      playBounceSE();
     }
   }
   // トゲ：当たるとアウト
