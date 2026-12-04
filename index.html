@@ -548,47 +548,35 @@ function draw(){
   // 加速床（>>の床タイル）
   for(const pt of gAccel){
     ctx.save(); ctx.translate(pt[0],pt[1]);
-    ctx.fillStyle='rgba(255,183,3,0.85)';
-    ctx.beginPath(); ctx.roundRect(-38,-26,76,52,8); ctx.fill();
-    ctx.strokeStyle='#fb8500'; ctx.lineWidth=2.5;
-    ctx.beginPath(); ctx.roundRect(-38,-26,76,52,8); ctx.stroke();
-    ctx.strokeStyle='#7f4f00'; ctx.lineWidth=5; ctx.lineCap='round'; ctx.lineJoin='round';
-    for(const ox of [-18,4]){
-      ctx.beginPath(); ctx.moveTo(ox,-13); ctx.lineTo(ox+13,0); ctx.lineTo(ox,13); ctx.stroke();
+    // 床に直接描いた >> （枠なし・薄い洗い色のみ）
+    ctx.fillStyle='rgba(255,183,3,0.28)';
+    ctx.beginPath(); ctx.roundRect(-38,-26,76,52,10); ctx.fill();
+    ctx.strokeStyle='rgba(230,126,0,0.85)'; ctx.lineWidth=6; ctx.lineCap='round'; ctx.lineJoin='round';
+    for(const ox of [-20,2]){
+      ctx.beginPath(); ctx.moveTo(ox,-14); ctx.lineTo(ox+14,0); ctx.lineTo(ox,14); ctx.stroke();
     }
-    ctx.font='bold 9px sans-serif'; ctx.textAlign='center'; ctx.fillStyle='#7f4f00';
-    ctx.fillText('加速床',0,36);
     ctx.restore();
   }
   // 減速床（<<の床タイル）
   for(const pt of gDecel){
     ctx.save(); ctx.translate(pt[0],pt[1]);
-    ctx.fillStyle='rgba(72,202,228,0.80)';
-    ctx.beginPath(); ctx.roundRect(-38,-26,76,52,8); ctx.fill();
-    ctx.strokeStyle='#0077b6'; ctx.lineWidth=2.5;
-    ctx.beginPath(); ctx.roundRect(-38,-26,76,52,8); ctx.stroke();
-    ctx.strokeStyle='#023e8a'; ctx.lineWidth=5; ctx.lineCap='round'; ctx.lineJoin='round';
-    for(const ox of [-9,13]){
-      ctx.beginPath(); ctx.moveTo(ox+13,-13); ctx.lineTo(ox,0); ctx.lineTo(ox+13,13); ctx.stroke();
+    // 床に直接描いた << （枠なし・薄い洗い色のみ）
+    ctx.fillStyle='rgba(72,202,228,0.25)';
+    ctx.beginPath(); ctx.roundRect(-38,-26,76,52,10); ctx.fill();
+    ctx.strokeStyle='rgba(2,62,138,0.80)'; ctx.lineWidth=6; ctx.lineCap='round'; ctx.lineJoin='round';
+    for(const ox of [-16,6]){
+      ctx.beginPath(); ctx.moveTo(ox+14,-14); ctx.lineTo(ox,0); ctx.lineTo(ox+14,14); ctx.stroke();
     }
-    ctx.font='bold 9px sans-serif'; ctx.textAlign='center'; ctx.fillStyle='#023e8a';
-    ctx.fillText('減速床',0,36);
     ctx.restore();
   }
   // ワープ盤
   gWarps.forEach((w,wi)=>{
     [[w.ax,w.ay],[w.bx,w.by]].forEach(pt=>{
       ctx.save(); ctx.translate(pt[0],pt[1]);
-      ctx.strokeStyle='#8338ec'; ctx.lineWidth=3.5;
-      ctx.fillStyle='rgba(131,56,236,0.16)';
+      ctx.fillStyle='rgba(131,56,236,0.18)';
       ctx.beginPath(); ctx.arc(0,0,26,0,Math.PI*2); ctx.fill();
-      ctx.setLineDash([7,6]); ctx.lineDashOffset=-Date.now()/40;
-      ctx.beginPath(); ctx.arc(0,0,26,0,Math.PI*2); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.font='19px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.font='21px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
       ctx.fillText('🌀',0,1); ctx.restore();
-      ctx.font='bold 9px sans-serif'; ctx.textAlign='center'; ctx.fillStyle='#5a189a';
-      ctx.fillText('ワープ',pt[0],pt[1]+36);
     });
   });
   // トゲ
