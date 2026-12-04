@@ -154,8 +154,8 @@
 // ========== キャラ画像（後で差し替え） ==========
 // 画像が送られたら下の2行にファイル名を入れるだけで差し替わります
 // 例: const KOCCHI_SRC = 'kocchi.png';
-const KOCCHI_SRC = null; // こっちの画像
-const SOCCHI_SRC = null; // そっちの画像
+const KOCCHI_SRC = 'kocchi.jpg'; // こっちの画像
+const SOCCHI_SRC = 'socchi.jpg'; // そっちの画像
 let kocchiImg=null, socchiImg=null;
 function loadChar(src, cb){ if(!src) return; const im=new Image(); im.onload=()=>cb(im); im.src=src; }
 loadChar(KOCCHI_SRC, im=>kocchiImg=im);
@@ -350,12 +350,17 @@ function drawStick(x,y,color,label,img){
   ctx.fillStyle='rgba(0,0,0,0.10)';
   ctx.beginPath(); ctx.ellipse(0,22,20,6,0,0,Math.PI*2); ctx.fill();
   if(img){
+    // 写真ステッカー表示（全身が見える縦長カード型）
+    const iw=54, ih=72;
     ctx.save();
-    ctx.beginPath(); ctx.arc(0,0,R,0,Math.PI*2); ctx.clip();
-    ctx.drawImage(img,-R,-R,R*2,R*2);
+    ctx.beginPath(); ctx.roundRect(-iw/2,-ih/2,iw,ih,10); ctx.clip();
+    // coverで描画
+    const scale=Math.max(iw/img.width, ih/img.height);
+    const dw=img.width*scale, dh=img.height*scale;
+    ctx.drawImage(img,-dw/2,-dh/2,dw,dh);
     ctx.restore();
     ctx.lineWidth=3; ctx.strokeStyle=color;
-    ctx.beginPath(); ctx.arc(0,0,R,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(-iw/2,-ih/2,iw,ih,10); ctx.stroke();
   }else{
     // 体の円
     ctx.fillStyle='#fff'; ctx.strokeStyle=color; ctx.lineWidth=3;
@@ -372,7 +377,7 @@ function drawStick(x,y,color,label,img){
   // ラベル
   ctx.font='bold 11px sans-serif'; ctx.textAlign='center';
   ctx.fillStyle=color;
-  ctx.fillText(label,x,y+R+14);
+  ctx.fillText(label,x,y+(img?50:R+14));
 }
 
 function drawHeart(x,y,s,alpha){
@@ -407,9 +412,9 @@ function draw(){
   const pulse=1+Math.sin(Date.now()/350)*0.08;
   ctx.save(); ctx.translate(socchi.x,socchi.y); ctx.scale(pulse,pulse);
   ctx.fillStyle='rgba(255,90,138,0.14)';
-  ctx.beginPath(); ctx.arc(0,0,R+11,0,Math.PI*2); ctx.fill(); ctx.restore();
-  drawHeart(socchi.x-26,socchi.y-30,13,0.9);
-  drawHeart(socchi.x+27,socchi.y-24,10,0.7);
+  ctx.beginPath(); ctx.arc(0,0,R+20,0,Math.PI*2); ctx.fill(); ctx.restore();
+  drawHeart(socchi.x-34,socchi.y-42,13,0.9);
+  drawHeart(socchi.x+35,socchi.y-36,10,0.7);
 
   drawStick(socchi.x,socchi.y,'#ff5a8a','そっち',socchiImg);
   drawStick(kocchi.x,kocchi.y,'#3a86ff','こっち',kocchiImg);
