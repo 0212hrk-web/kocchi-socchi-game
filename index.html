@@ -188,6 +188,7 @@ const STAGES=[{"sub":"まっすぐくっつけよう","k":[200,520],"s":[200,130
 const bgm = new Audio('bgm.mp3');
 const seClear = new Audio('se_clear.mp3'); seClear.volume=0.95;
 const seFail = new Audio('se_fail.mp3'); seFail.volume=0.95;
+const seMakeout = new Audio('se_makeout.mp3'); seMakeout.volume=0.95;
 function playSE(a){ if(!soundOn) return; try{ a.currentTime=0; a.play().catch(()=>{}); }catch(e){} }
 bgm.loop = true;
 bgm.volume = 0.45;
@@ -479,7 +480,7 @@ function physics(){
     // くっつく位置に寄せる
     kocchi.x=socchi.x+(kocchi.x-socchi.x)*0.45;
     kocchi.y=socchi.y+(kocchi.y-socchi.y)*0.45;
-    playSE(seClear);
+    playSE(seClear); playSE(seMakeout);
     document.getElementById('makeoutFlash').classList.add('show');
     for(let i=0;i<46;i++){
       particles.push({x:(kocchi.x+socchi.x)/2,y:(kocchi.y+socchi.y)/2,vx:(Math.random()-0.5)*3.4,vy:-Math.random()*3-1,life:1,s:10+Math.random()*12});
