@@ -232,12 +232,13 @@ bgm.loop = true;
 const VOL_KEY = 'kocchiSocchiVolV1';
 let volBgm = 45, volSe = 90;
 try{ const v = JSON.parse(localStorage.getItem(VOL_KEY) || 'null'); if(v && typeof v.b==='number'){ volBgm=v.b; volSe=v.s; } }catch(e){}
+const BGM_MAX = 1/3; // BGMの最大音量は通常の3分の1まで
 let seMaster = null;
 let bgmGain = null, seFileGain = null, mediaRouted = false;
 function applyVolumes(){
-  bgm.volume = mediaRouted ? 1 : volBgm/100;
+  bgm.volume = mediaRouted ? 1 : (volBgm/100)*BGM_MAX;
   [seClear, seFail, seMakeout, seMakeout2, seBounce, seAccel].forEach(a=>{ a.volume = mediaRouted ? 1 : volSe/100; });
-  if(bgmGain) bgmGain.gain.value = volBgm/100;
+  if(bgmGain) bgmGain.gain.value = (volBgm/100)*BGM_MAX;
   if(seFileGain) seFileGain.gain.value = volSe/100;
   if(seMaster) seMaster.gain.value = volSe/100;
   document.querySelectorAll('.volBgm').forEach(el=>{ el.value = volBgm; });
@@ -255,7 +256,7 @@ function ensureAudio(){
   if(audioCtx && !seMaster){ seMaster = audioCtx.createGain(); seMaster.gain.value = volSe/100; seMaster.connect(audioCtx.destination); }
   if(audioCtx && !mediaRouted){
     try{
-      bgmGain = audioCtx.createGain(); bgmGain.gain.value = volBgm/100;
+      bgmGain = audioCtx.createGain(); bgmGain.gain.value = (volBgm/100)*BGM_MAX;
       audioCtx.createMediaElementSource(bgm).connect(bgmGain);
       bgmGain.connect(audioCtx.destination);
       seFileGain = audioCtx.createGain(); seFileGain.gain.value = volSe/100;
