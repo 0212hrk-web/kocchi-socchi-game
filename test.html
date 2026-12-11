@@ -360,7 +360,7 @@ function renderSelect(){
   pathWrap.querySelectorAll('.stage-node').forEach(n=>n.remove());
   STAGES.forEach((st,i)=>{
     const num=i+1;
-    const locked=num>save.unlocked;
+    const locked=!TEST_MODE && num>save.unlocked;
     const cleared=save.cleared.includes(num);
     const node=document.createElement('div');
     node.className='stage-node '+posPattern[i%posPattern.length];
