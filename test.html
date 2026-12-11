@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>【テスト版】こっちとそっちのドキドキMake outゲーム</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ff5a8a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="こっちとそっち">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   :root{--pink:#ff5a8a;--pink2:#ff8fab;--blue:#3a86ff;--bg:#fff0f3}
@@ -100,7 +108,7 @@
       <h1><small>💕 こっちとそっちの</small>ドキドキ Make out ゲーム</h1>
       <p>そっちを引っ張って、逆方向に飛ばそう<br>壁で反射して、こっちにくっつけたらクリア！</p>
       <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
-      <div style="text-align:center;font-weight:700;color:#c9184a;margin:4px 0">🧪 テスト版：全ステージ開放中</div><div class="progress-text" id="progressText">0 / 20 クリア</div>
+      <div class="progress-text" id="progressText">0 / 20 クリア</div>
       <button id="soundBtn2" style="margin-top:8px;border:none;background:#fff;color:#c9184a;font-weight:800;font-size:12px;padding:6px 14px;border-radius:99px;cursor:pointer">🔊 音：オン（タップでBGM開始）</button>
       <div class="vol-box">
         <div class="vol-row"><span>🎵 BGM</span><input type="range" class="volBgm" min="0" max="100" value="45"><span class="volBgmVal vol-val">45%</span></div>
@@ -352,7 +360,7 @@ function renderSelect(){
   pathWrap.querySelectorAll('.stage-node').forEach(n=>n.remove());
   STAGES.forEach((st,i)=>{
     const num=i+1;
-    const locked=TEST_MODE?false:num>save.unlocked;
+    const locked=num>save.unlocked;
     const cleared=save.cleared.includes(num);
     const node=document.createElement('div');
     node.className='stage-node '+posPattern[i%posPattern.length];
