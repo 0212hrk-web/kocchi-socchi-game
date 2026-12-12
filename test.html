@@ -509,7 +509,7 @@ function renderPopup(){
 // 顔コレクション（そっちの顔）
 const FACES=[
   {id:'default',src:'socchi.png',name:'いつもの顔',need:0},
-  {id:'normal',src:'socchi_old.png',name:'ノーマル',need:0},
+  {id:'normal',src:'socchi_old.png',name:'フラッシュ',need:0,hidden:true}, // シークレット顔：本番では一覧に出さず通常ゲット不可（ゲット方法は未定）
   {id:'face1',src:'face1.png',name:'レインボーメガネ',need:20},
   {id:'face2',src:'face2.png',name:'ちょび丸メガネ',need:40},
   {id:'face3',src:'face3.png',name:'劇画',need:60},
@@ -536,7 +536,20 @@ FACES.forEach(f=>{
   im.onerror=()=>{ rec.ok=false; };
   im.src=f.src;
 });
-function faceUnlocked(f){ return isTest()||totalStars()>=f.need; }
+// 顔の解放判定はここに集約。hidden（シークレット）顔は星では解放されず、
+// 将来ゲット方法を決めたら save.secretFaces[f.id]=true を立てるだけで解放・表示される。
+function faceUnlocked(f){
+  if(isTest()) return true;
+  if(f.hidden) return !!(save.secretFaces&&save.secretFaces[f.id]);
+  return totalStars()>=f.need;
+}
+// 一覧に出すかどうか。未解放のシークレット顔はシルエットも含めて一切表示しない。
+function faceVisible(f){ return !f.hidden||faceUnlocked(f); }
+// 未解放の顔を選択中のセーブはいつもの顔に戻す（画像読み込み前に実行される）
+(function(){
+  const cur=FACES.find(f=>f.id===save.face);
+  if(!cur||!faceUnlocked(cur)){ save.face='default'; selectedFaceId='default'; persist(); }
+})();
 function applyFace(){
   const rec=faceImgs[save.face];
   if(rec&&rec.ok) socchiImg=rec.img;
@@ -546,6 +559,7 @@ function renderFaceGrid(){
   const grid=document.getElementById('faceGrid'); if(!grid) return;
   grid.innerHTML='';
   FACES.forEach(f=>{
+    if(!faceVisible(f)) return;
     const rec=faceImgs[f.id];
     const ok=!!(rec&&rec.ok);
     const unlocked=faceUnlocked(f);
@@ -983,7 +997,7 @@ function physics(){
       if(!isTest()) save.cucumber=(save.cucumber||0)+1;
       cukeMsg='🥒 キュウリをゲットしました！';
     }
-    const nf=FACES.find(f=>f.need>starsBefore&&f.need<=starsAfter);
+    const nf=FACES.find(f=>!f.hidden&&f.need>starsBefore&&f.need<=starsAfter);
     if(nf) faceMsg='🎉 新しい顔をゲット！「'+nf.name+'」';
     persist();
     setTimeout(()=>{
