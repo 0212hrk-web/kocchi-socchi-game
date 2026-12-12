@@ -67,6 +67,8 @@
   .game-bottom p b{color:#ff5a8a}
   .power-wrap{height:8px;background:#ffeef2;border-radius:99px;overflow:hidden;margin-top:8px;border:1px solid #ffd6e0}
   #powerFill{height:100%;width:0%;background:linear-gradient(90deg,#3a86ff,#ff5a8a);transition:width .05s}
+  #skipHint{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:none;background:rgba(43,18,32,.55);color:#fff;font-size:11px;font-weight:700;padding:5px 12px;border-radius:99px;pointer-events:none;z-index:10;white-space:nowrap}
+  #skipHint.show{display:block}
   /* clear overlay */
   #clearOverlay{position:absolute;inset:0;background:rgba(43,18,32,.72);display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
   #clearOverlay.show{display:flex}
@@ -94,7 +96,7 @@
   /* howto */
   #howto{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:30}
   #howto.show{display:flex}
-  .howto-card{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:20px 18px 24px}
+  .howto-card{background:#fff;width:100%;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:22px 22px 0 0;padding:20px 18px 24px}
   .howto-card h3{color:#c9184a;margin-bottom:8px}
   .howto-card li{font-size:13px;line-height:1.7;margin-left:18px;color:#444}
   .howto-card button{width:100%;margin-top:14px;padding:12px;border:none;border-radius:12px;background:#ff5a8a;color:#fff;font-weight:800}
@@ -121,7 +123,7 @@
   /* 顔コレクション */
   #faceModal{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:30}
   #faceModal.show{display:flex}
-  .face-card{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:20px 18px 24px}
+  .face-card{background:#fff;width:100%;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:22px 22px 0 0;padding:20px 18px 24px}
   .face-card h3{color:#c9184a;margin-bottom:4px}
   .face-note{font-size:12.5px;color:#666;margin-bottom:12px}
   .face-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px}
@@ -179,6 +181,7 @@
     </div>
     <div id="canvasWrap">
       <canvas id="gameCanvas" width="400" height="640"></canvas>
+      <div id="skipHint">タップでスキップ</div>
       <div id="makeoutFlash"><div class="flash-bg"></div><div class="makeout-col"><div class="makeout-text">Make out!!</div><div class="makeout-sub">💕 くっついた！ 💕</div></div></div>
       <div id="clearOverlay">
         <div class="clear-card">
@@ -215,6 +218,7 @@
             <li>壁に当たると反射します。カーリングみたいに狙ってね</li>
             <li><b style="color:#3a86ff">こっち（青）</b>に当たってくっつけばクリア！</li>
             <li>引っ張れる回数はステージごとに決まっています。上に「あと ○ 回」と出ます。使い切ると失敗です</li>
+            <li>そっちがゆっくり転がっているときに画面をタップすると、止まるまでスキップできます</li>
             <li><b>難易度</b>は1〜10です。今のステージは8までで、ギミックが出た直後はやさしく（1〜4）、そのあと難しく（6〜8）なります。101〜119は今までのギミックを組み合わせた<b>複合ステージ</b>、120〜は<b>壊せる壁</b>のステージです。9は激ムズ、10は鬼ムズで今後追加予定です</li>
             <li>⚡<b>加速床</b>（15〜）：踏むと一瞬加速します</li>
             <li>🔄<b>回転する壁</b>（25〜）：ずっと回っていて、当たると押されます</li>
@@ -229,7 +233,7 @@
  <li>🧱<b>壊せる壁</b>（120〜）：勢いよくぶつかると壊れます。弱いと跳ね返されます。加速床やバウンド壁で速度を作ろう</li>
             <li><b>難易度8</b>のステージではキャラが少し小さくなり、コースが細かくなります</li>
             <li>🟣<b>小さい障害物</b>（丸・四角・三角）：当たるとはじかれてしまいます。避けて打とう</li>
-            <li>🎁<b>ヘルプアイテム</b>：ステージを選ぶと出るポップアップで選べます。➕回数+1（残り回数が増える）、🧭反射ガイド（狙いの軌道が見える）、🔍ミニボディ（小さくなって隙間を通りやすくなる）。アイテム1つにつき🥒キュウリ1個と交換です。難易度はアイテムなしで遊ぶときの目安です</li>
+            <li>🎁<b>ヘルプアイテム</b>：ステージを選ぶと出るポップアップで選べます。➕回数+1（残り回数が増える）、🧭反射ガイド（狙いの軌道が見える）、🔍ミニボディ（小さくなって隙間を通りやすくなる）。交換に必要な🥒キュウリは、➕回数+1が2個、🧭反射ガイドが3個、🔍ミニボディが1個です。難易度はアイテムなしで遊ぶときの目安です</li>
             <li>🥒<b>キュウリ</b>：ステージを星2以上でクリアすると、20%の確率で1個ゲットできます。アイテムとの交換に使います</li>
             <li>⭐<b>星評価</b>：クリアしたときの使った回数で星が決まります。制限回数より2回以上少なくクリア（または1回でクリア）で★★★、制限−1回で★★☆、制限回数ちょうど（回数+1で超えた場合も）で★☆☆。いちばん良い星が記録されます</li>
             <li>😊<b>そっちの顔</b>：星の合計が20増えるごとに新しい顔をゲット！ステージ選択画面の「そっちの顔」から選べます。まだゲットしていない顔はシルエットで表示されます</li>
@@ -254,8 +258,8 @@
       <p class="popup-meta" id="popupMeta"></p>
       <p class="popup-cuke" id="popupCuke"></p>
       <div class="popup-items">
-        <button class="popup-item" data-item="plus">➕ 回数+1<span>🥒×1と交換</span></button>
-        <button class="popup-item" data-item="guide">🧭 反射ガイド<span>🥒×1と交換</span></button>
+        <button class="popup-item" data-item="plus">➕ 回数+1<span>🥒×2と交換</span></button>
+        <button class="popup-item" data-item="guide">🧭 反射ガイド<span>🥒×3と交換</span></button>
         <button class="popup-item" data-item="mini">🔍 ミニボディ<span>🥒×1と交換</span></button>
       </div>
       <div class="popup-actions">
@@ -457,6 +461,7 @@ function totalStars(){ return Object.values(save.stars).reduce((a,b)=>a+(b||0),0
 function starStr(n){ return '★★★'.slice(0,n)+'☆☆☆'.slice(0,3-n); }
 selectedFaceId=save.face;
 const ITEM_NAMES={plus:'回数プラスワン',guide:'反射ガイド',mini:'ミニボディ'};
+const ITEM_PRICES={plus:2,guide:3,mini:1}; // キュウリ価格
 let itemGuide=false, itemMini=false;
 let failReason='shots';
 function sfxItem(){ tone(660,0.08,'sine',0.12); tone(990,0.14,'sine',0.12,0.06); }
@@ -465,7 +470,7 @@ let popupStage=1;
 let popupItems={plus:false,guide:false,mini:false};
 function cucumberText(){ return isTest()?'🥒×∞':'🥒×'+(save.cucumber||0); }
 function updateCukeText(){ const el=document.getElementById('cukeText'); if(el) el.textContent=cucumberText(); }
-function popupCost(){ return (popupItems.plus?1:0)+(popupItems.guide?1:0)+(popupItems.mini?1:0); }
+function popupCost(){ return (popupItems.plus?ITEM_PRICES.plus:0)+(popupItems.guide?ITEM_PRICES.guide:0)+(popupItems.mini?ITEM_PRICES.mini:0); }
 function openStagePopup(num){
   popupStage=num;
   popupItems={plus:false,guide:false,mini:false};
@@ -483,7 +488,7 @@ function renderPopup(){
   document.querySelectorAll('.popup-item').forEach(b=>{
     const k=b.dataset.item;
     b.classList.toggle('selected',!!popupItems[k]);
-    b.disabled=!popupItems[k]&&!isTest()&&cost>=(save.cucumber||0);
+    b.disabled=!popupItems[k]&&!isTest()&&cost+ITEM_PRICES[k]>(save.cucumber||0);
   });
   document.getElementById('popupStart').disabled=!isTest()&&cost>(save.cucumber||0);
 }
@@ -533,11 +538,11 @@ function renderFaceGrid(){
     const selected=save.face===f.id;
     const cell=document.createElement('div');
     cell.className='face-cell'+(selected?' selected':'')+(unlocked?'':' locked');
-    const status=selected?'選択中':(!unlocked?`あと★${f.need-totalStars()}でゲット`:(ok?'タップで選択':'準備中'));
+    const status=selected?'選択中':(!unlocked?`あと★${f.need-totalStars()}でゲット`:'タップで選択');
     const thumb=!unlocked?`<img class="face-thumb silhouette" src="${f.src}" alt="">`
-      :(ok?`<img class="face-thumb" src="${f.src}" alt="">`:'<div class="face-ph">？</div>');
+      :`<img class="face-thumb" src="${f.src}" alt="">`;
     cell.innerHTML=thumb+`<div class="face-name">${unlocked?f.name:'？？？'}</div><div class="face-status">${status}</div>`;
-    if(ok&&unlocked&&!selected){
+    if(unlocked&&!selected){
       cell.addEventListener('click',()=>{ save.face=f.id; selectedFaceId=f.id; persist(); applyFace(); sfxItem(); renderFaceGrid(); });
     }
     grid.appendChild(cell);
@@ -592,6 +597,9 @@ function showSelect(){
 const canvas=document.getElementById('gameCanvas');
 const ctx=canvas.getContext('2d');
 const W=400,H=640; let R=24; let charScale=1;
+const SHOT_COEF=0.122; // 引っ張り長さ→初速（最大初速15.86）
+const FRICTION=0.984; // 1フレームごとの減衰
+const STOP_SPEED=0.35; // これ未満で停止（這う時間を切る）
 let currentStage=1, shots=0, cleared=false, failed=false, failTimer=null, shotLimit=3;
 let kocchi={x:200,y:520,vx:0,vy:0};
 let socchi={x:200,y:130};
@@ -659,7 +667,7 @@ function updateShotBadge(){
   b.classList.toggle('low', left===1);
   b.classList.toggle('empty', left===0);
 }
-function isMoving(){ return Math.hypot(kocchi.vx,kocchi.vy)>0.18; }
+function isMoving(){ return Math.hypot(kocchi.vx,kocchi.vy)>STOP_SPEED; }
 
 
 // 開閉壁：開度0〜1（台形波：開静止35%→閉15%→閉静止35%→開15%）
@@ -730,8 +738,10 @@ function physics(){
     }
   }
   kocchi.x+=kocchi.vx; kocchi.y+=kocchi.vy;
-  kocchi.vx*=0.985; kocchi.vy*=0.985;
-  if(Math.hypot(kocchi.vx,kocchi.vy)<0.18){ kocchi.vx=0; kocchi.vy=0; }
+  kocchi.vx*=FRICTION; kocchi.vy*=FRICTION;
+  // ベルト上では停止判定で速度を消さない（ベルトの加速が停止しきい値に潰されるため）
+  const onBelt=gConvs.some(c=>kocchi.x>c.x&&kocchi.x<c.x+c.w&&kocchi.y>c.y&&kocchi.y<c.y+c.h);
+  if(!onBelt && Math.hypot(kocchi.vx,kocchi.vy)<STOP_SPEED){ kocchi.vx=0; kocchi.vy=0; }
   // 外壁
   if(kocchi.x<R){kocchi.x=R;if(kocchi.vx<0) playBounceSE();kocchi.vx=Math.abs(kocchi.vx)*0.92;}
   if(kocchi.x>W-R){kocchi.x=W-R;if(kocchi.vx>0) playBounceSE();kocchi.vx=-Math.abs(kocchi.vx)*0.92;}
@@ -960,7 +970,7 @@ function physics(){
       cukeMsg='🥒 キュウリをゲットしました！';
     }
     const nf=FACES.find(f=>f.need>starsBefore&&f.need<=starsAfter);
-    if(nf&&faceImgs[nf.id]&&faceImgs[nf.id].ok) faceMsg='🎉 新しい顔をゲット！「'+nf.name+'」';
+    if(nf) faceMsg='🎉 新しい顔をゲット！「'+nf.name+'」';
     persist();
     setTimeout(()=>{
       document.getElementById('makeoutFlash').classList.remove('show');
@@ -974,6 +984,31 @@ function physics(){
     },1600);
     }
   }
+}
+
+// タップでスキップ：遅くなったら残りの移動を内部で最後まで計算して最終状態にする
+const SKIP_SPEED=3; // これ未満の速度でスキップ可能
+function onBeltNow(){ return gConvs.some(c=>kocchi.x>c.x&&kocchi.x<c.x+c.w&&kocchi.y>c.y&&kocchi.y<c.y+c.h); }
+function canSkip(){
+  const sp=Math.hypot(kocchi.vx,kocchi.vy);
+  return !cleared && !failed && sp>STOP_SPEED && sp<SKIP_SPEED;
+}
+function skipMove(){
+  if(!canSkip()) return false;
+  const wasSound=soundOn; soundOn=false; // 早送り中の反射音などを鳴らさない
+  let stillFrames=0;
+  for(let i=0;i<60*30;i++){
+    simClock+=1000/60; // 開閉壁・ワープ等の時間経過も待った場合と同じにする
+    physics();
+    if(cleared||failed) break;
+    if(!isMoving()&&!onBeltNow()){ stillFrames++; if(stillFrames>=3) break; } else stillFrames=0;
+  }
+  // 仮想時間で進めた分を実時間の基準へ引き継ぐ（ドアの位相・ワープ待ちを連続させる）
+  stageStartMs-=simClock; warpReadyAt-=simClock; simClock=0;
+  soundOn=wasSound;
+  if(cleared) playSE(seClear); else if(failed) playSE(seFail);
+  if(particles.length>80) particles=particles.slice(-80);
+  return true;
 }
 
 // 反射ガイド：実物理をそのままシミュレーションして軌道を予測する
@@ -1310,7 +1345,7 @@ function draw(){
       ctx.restore();
       if(itemGuide){
         // 反射ガイド：実物理シミュレーションによる予測軌道
-        const g=simulateGuide(ang,cl*0.115);
+        const g=simulateGuide(ang,cl*SHOT_COEF);
         ctx.strokeStyle='rgba(58,134,255,0.8)'; ctx.lineWidth=3; ctx.lineCap='round';
         ctx.setLineDash([2,7]);
         ctx.beginPath(); g.pts.forEach((p,i)=> i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.stroke();
@@ -1351,6 +1386,7 @@ function draw(){
 
 function loop(){
   physics(); draw();
+  document.getElementById('skipHint').classList.toggle('show',canSkip());
   if(document.getElementById('gameScreen').style.display!=='none'){
     rafId=requestAnimationFrame(loop);
   }
@@ -1362,6 +1398,7 @@ function getPos(e){
   return {x:(e.clientX-r.left)/r.width*W, y:(e.clientY-r.top)/r.height*H};
 }
 canvas.addEventListener('pointerdown',e=>{
+  if(canSkip()){ skipMove(); return; }
   if(cleared||failed||isMoving()||shotsLeft()<=0) return;
   dragging=true; dragStart=getPos(e); dragNow=dragStart;
   canvas.setPointerCapture(e.pointerId);
@@ -1377,7 +1414,7 @@ canvas.addEventListener('pointerup',e=>{
   const dx=dragNow.x-dragStart.x, dy=dragNow.y-dragStart.y;
   const len=Math.hypot(dx,dy);
   if(len>14){
-    const power=Math.min(len,130)*0.115;
+    const power=Math.min(len,130)*SHOT_COEF;
     const ang=Math.atan2(-dy,-dx); // 逆方向に飛ばす
     kocchi.vx=Math.cos(ang)*power;
     kocchi.vy=Math.sin(ang)*power;
@@ -1407,7 +1444,7 @@ document.getElementById('howto').addEventListener('click',e=>{ if(e.target.id===
 document.querySelectorAll('.popup-item').forEach(b=>{
   b.onclick=()=>{
     const k=b.dataset.item;
-    if(!popupItems[k]&&!isTest()&&popupCost()>=(save.cucumber||0)) return;
+    if(!popupItems[k]&&!isTest()&&popupCost()+ITEM_PRICES[k]>(save.cucumber||0)) return;
     popupItems[k]=!popupItems[k];
     sfxItem();
     renderPopup();
