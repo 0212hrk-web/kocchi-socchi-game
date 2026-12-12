@@ -38,12 +38,21 @@
   #soundBtn2{width:222px}
   #faceBtn{width:122px}
   #cukeText{width:80px;color:#2e7d32;cursor:default}
-  /* ひみつの暗号：固定サイズで、入力やメッセージ表示で他の要素がずれないようにする */
-  #secretCode{width:112px;height:30px;padding:0 6px;border:none;border-radius:99px;background:#fff;color:#7048e8;font-weight:800;font-size:16px;letter-spacing:2px;text-align:center;outline:none;flex:0 0 auto}
-  #secretCode::placeholder{font-size:11px;letter-spacing:0;color:#b197fc;font-weight:800}
-  #secretMsg{height:16px;line-height:16px;font-size:11px;font-weight:800;color:#fff;white-space:nowrap}
+  /* ひみつの暗号ボタン：固定サイズで、他の要素がずれないようにする */
+  #secretBtn{width:112px;color:#7048e8}
+  /* ひみつの暗号 入力画面 */
+  #secretModal{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:40}
+  #secretModal.show{display:flex}
+  .secret-card{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:20px 18px 24px;text-align:center}
+  .secret-card h3{color:#5f3dc4;font-size:19px}
+  .secret-note{font-size:13px;color:#555;margin-top:8px;line-height:1.7}
+  .secret-note b{color:#5f3dc4}
+  #secretCode{width:200px;max-width:100%;height:48px;margin-top:14px;padding:0 10px;border:2px solid #d0bfff;border-radius:14px;background:#f8f5ff;color:#7048e8;font-weight:800;font-size:24px;letter-spacing:6px;text-align:center;outline:none}
+  #secretCode::placeholder{font-size:13px;letter-spacing:0;color:#b197fc;font-weight:800}
+  #secretMsg{height:22px;line-height:22px;font-size:14px;font-weight:800;color:#5f3dc4;white-space:nowrap;margin-top:10px}
   @keyframes secretShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
   #secretCode.shake{animation:secretShake .3s}
+  .secret-card button{width:100%;margin-top:6px;padding:12px;border:none;border-radius:12px;background:#7048e8;color:#fff;font-weight:800;font-size:14px;cursor:pointer}
   .howto-card .vol-box{background:#fff0f3}
   .howto-card .vol-row{color:#c9184a}
   #stageScroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:28px 0 60px;position:relative;background:linear-gradient(180deg,#fff0f3,#ffe4ec 40%,#ffd6e3);-webkit-overflow-scrolling:touch}
@@ -175,9 +184,8 @@
         <div class="row2">
           <button id="faceBtn" class="pill">😊 そっちの顔</button>
           <span id="cukeText" class="pill">🥒×3</span>
-          <input id="secretCode" type="text" placeholder="ひみつの暗号" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="ひみつの暗号">
+          <button id="secretBtn" class="pill">🔑 ひみつの暗号</button>
         </div>
-        <div id="secretMsg"></div>
       </div>
       <div class="vol-box">
         <div class="vol-row"><span>🎵 BGM</span><input type="range" class="volBgm" min="0" max="100" value="45"><span class="volBgmVal vol-val">45%</span></div>
@@ -298,6 +306,15 @@
       <p class="face-note">星の合計が20増えるごとに新しい顔をゲット！タップで選べます</p>
       <div class="face-grid" id="faceGrid"></div>
       <button id="faceClose">閉じる</button>
+    </div>
+  </div>
+  <div id="secretModal">
+    <div class="secret-card">
+      <h3>🔑 ひみつの暗号</h3>
+      <p class="secret-note">6文字の暗号を入れてね<br>使えるのは<b>大文字の英語と数字だけ</b>だよ</p>
+      <input id="secretCode" type="text" placeholder="暗号を入力" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="ひみつの暗号">
+      <div id="secretMsg"></div>
+      <button id="secretClose">閉じる</button>
     </div>
   </div>
 </div>
@@ -608,9 +625,10 @@ function renderFaceGrid(){
   });
 }
 
-// ひみつの暗号：コード→報酬の対応表（将来コードを追加しやすい形）
+// ひみつの暗号：コード→報酬の対応表（将来コードを追加しやすい形）。同じ暗号は1回のみ使用可（save.usedCodesに記録）
 const SECRET_CODES={
   'FLASH4':{type:'face',id:'normal',msg:'🎉 フラッシュをゲット！'},
+  '9RIDAY':{type:'cucumber',amount:12,msg:'🥒 キュウリの詰め合わせ12本ゲット！'},
 };
 // 全角英数字→半角、小文字→大文字、英数字以外は除去、最大6文字
 function normalizeSecretCode(s){
@@ -619,9 +637,20 @@ function normalizeSecretCode(s){
     .toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
 }
 (function(){
+  const btn=document.getElementById('secretBtn');
+  const modal=document.getElementById('secretModal');
   const input=document.getElementById('secretCode');
   const msg=document.getElementById('secretMsg');
-  if(!input) return;
+  const closeBtn=document.getElementById('secretClose');
+  if(!btn||!modal||!input) return;
+  btn.addEventListener('click',()=>{
+    input.value=''; msg.textContent='';
+    modal.classList.add('show');
+    if(input.focus) input.focus();
+  });
+  function close(){ modal.classList.remove('show'); input.value=''; msg.textContent=''; }
+  if(closeBtn) closeBtn.addEventListener('click',close);
+  modal.addEventListener('click',e=>{ if(e.target===modal) close(); });
   function judge(){
     const code=normalizeSecretCode(input.value);
     input.value='';
@@ -632,17 +661,27 @@ function normalizeSecretCode(s){
       input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake');
       return;
     }
+    save.usedCodes=save.usedCodes||[];
+    // 同じ暗号は1回のみ。顔が既に解放済み（旧セーブ・テスト版含む）の場合も使用済み扱い
+    const alreadyFace=reward.type==='face'&&(()=>{ const f=FACES.find(x=>x.id===reward.id); return f&&faceUnlocked(f); })();
+    if(save.usedCodes.includes(code)||alreadyFace){
+      if(!save.usedCodes.includes(code)){ save.usedCodes.push(code); persist(); }
+      msg.textContent='もう使った暗号だよ';
+      return;
+    }
+    save.usedCodes.push(code);
     if(reward.type==='face'){
-      const f=FACES.find(x=>x.id===reward.id);
-      if(f&&faceUnlocked(f)){ msg.textContent='もうゲット済みだよ'; return; }
       save.secretFaces=save.secretFaces||{};
       save.secretFaces[reward.id]=true;
-      persist();
-      msg.textContent=reward.msg;
-      sfxItem();
       const m=document.getElementById('faceModal');
       if(m&&m.classList.contains('show')) renderFaceGrid();
+    }else if(reward.type==='cucumber'){
+      save.cucumber=(save.cucumber||0)+(reward.amount||0);
+      updateCukeText();
     }
+    persist();
+    msg.textContent=reward.msg;
+    sfxItem();
   }
   function onInput(e){
     if(e&&e.isComposing) return; // IME変換中は確定後に処理する
