@@ -38,6 +38,12 @@
   #soundBtn2{width:222px}
   #faceBtn{width:122px}
   #cukeText{width:80px;color:#2e7d32;cursor:default}
+  /* ひみつの暗号：固定サイズで、入力やメッセージ表示で他の要素がずれないようにする */
+  #secretCode{width:112px;height:30px;padding:0 6px;border:none;border-radius:99px;background:#fff;color:#7048e8;font-weight:800;font-size:16px;letter-spacing:2px;text-align:center;outline:none;flex:0 0 auto}
+  #secretCode::placeholder{font-size:11px;letter-spacing:0;color:#b197fc;font-weight:800}
+  #secretMsg{height:16px;line-height:16px;font-size:11px;font-weight:800;color:#fff;white-space:nowrap}
+  @keyframes secretShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+  #secretCode.shake{animation:secretShake .3s}
   .howto-card .vol-box{background:#fff0f3}
   .howto-card .vol-row{color:#c9184a}
   #stageScroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:28px 0 60px;position:relative;background:linear-gradient(180deg,#fff0f3,#ffe4ec 40%,#ffd6e3);-webkit-overflow-scrolling:touch}
@@ -168,7 +174,9 @@
         <div class="row2">
           <button id="faceBtn" class="pill">😊 そっちの顔</button>
           <span id="cukeText" class="pill">🥒×3</span>
+          <input id="secretCode" type="text" placeholder="ひみつの暗号" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="ひみつの暗号">
         </div>
+        <div id="secretMsg"></div>
       </div>
       <div class="vol-box">
         <div class="vol-row"><span>🎵 BGM</span><input type="range" class="volBgm" min="0" max="100" value="45"><span class="volBgmVal vol-val">45%</span></div>
@@ -597,6 +605,53 @@ function renderFaceGrid(){
     grid.appendChild(cell);
   });
 }
+
+// ひみつの暗号：コード→報酬の対応表（将来コードを追加しやすい形）
+const SECRET_CODES={
+  'FLASH4':{type:'face',id:'normal',msg:'🎉 フラッシュをゲット！'},
+};
+// 全角英数字→半角、小文字→大文字、英数字以外は除去、最大6文字
+function normalizeSecretCode(s){
+  return String(s||'')
+    .replace(/[Ａ-Ｚａ-ｚ０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0))
+    .toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
+}
+(function(){
+  const input=document.getElementById('secretCode');
+  const msg=document.getElementById('secretMsg');
+  if(!input) return;
+  function judge(){
+    const code=normalizeSecretCode(input.value);
+    input.value='';
+    if(!code) return;
+    const reward=SECRET_CODES[code];
+    if(!reward){
+      msg.textContent='ちがうみたい…';
+      input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake');
+      return;
+    }
+    if(reward.type==='face'){
+      const f=FACES.find(x=>x.id===reward.id);
+      if(f&&faceUnlocked(f)){ msg.textContent='もうゲット済みだよ'; return; }
+      save.secretFaces=save.secretFaces||{};
+      save.secretFaces[reward.id]=true;
+      persist();
+      msg.textContent=reward.msg;
+      sfxItem();
+      const m=document.getElementById('faceModal');
+      if(m&&m.classList.contains('show')) renderFaceGrid();
+    }
+  }
+  function onInput(e){
+    if(e&&e.isComposing) return; // IME変換中は確定後に処理する
+    const v=normalizeSecretCode(input.value);
+    if(input.value!==v) input.value=v;
+    if(v.length===6) judge();
+  }
+  input.addEventListener('input',onInput);
+  input.addEventListener('compositionend',()=>onInput(null));
+  input.addEventListener('keydown',e=>{ if(e.key==='Enter') judge(); });
+})();
 
 // ========== ステージ選択 ==========
 const pathWrap=document.getElementById('pathWrap');
