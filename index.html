@@ -98,13 +98,26 @@
   .howto-card h3{color:#c9184a;margin-bottom:8px}
   .howto-card li{font-size:13px;line-height:1.7;margin-left:18px;color:#444}
   .howto-card button{width:100%;margin-top:14px;padding:12px;border:none;border-radius:12px;background:#ff5a8a;color:#fff;font-weight:800}
-  /* アイテム */
-  .item-bar{display:flex;gap:8px;justify-content:center;margin:8px 0 2px}
-  .item-btn{border:2px solid #ffb3c6;background:#fff5f7;color:#c9184a;font-weight:800;font-size:12.5px;padding:8px 10px;border-radius:99px;cursor:pointer}
-  .item-btn .item-stock{color:#888;font-weight:700}
-  .item-btn.active{background:#ff5a8a;color:#fff;border-color:#ff5a8a}
-  .item-btn.active .item-stock{color:#ffe0e8}
-  .item-btn:disabled{opacity:.4;cursor:default}
+  /* ステージポップアップ・キュウリ */
+  #stageModal{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:40}
+  #stageModal.show{display:flex}
+  .stage-card{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:20px 18px 24px;text-align:center}
+  .stage-card h3{color:#c9184a;font-size:20px}
+  .popup-sub{font-size:14px;font-weight:800;color:#444;margin-top:4px}
+  .popup-meta{font-size:12.5px;color:#888;margin-top:4px}
+  .popup-cuke{font-size:14px;font-weight:800;color:#2e7d32;margin-top:12px}
+  .popup-items{display:flex;gap:8px;justify-content:center;margin-top:10px}
+  .popup-item{flex:1;border:2px solid #ffb3c6;background:#fff5f7;color:#c9184a;font-weight:800;font-size:13px;padding:10px 4px;border-radius:14px;cursor:pointer;line-height:1.5}
+  .popup-item span{display:block;font-size:11px;color:#2e7d32;font-weight:700}
+  .popup-item.selected{background:#ff5a8a;color:#fff;border-color:#ff5a8a}
+  .popup-item.selected span{color:#ffe0e8}
+  .popup-item:disabled{opacity:.4;cursor:default}
+  .popup-actions{display:flex;gap:8px;margin-top:16px}
+  .popup-actions button{flex:1;padding:12px;border-radius:14px;border:none;font-weight:800;font-size:14px;cursor:pointer}
+  .popup-start{background:#ff5a8a;color:#fff}
+  .popup-start:disabled{opacity:.4;cursor:default}
+  .popup-close{background:#fff0f3;color:#c9184a;border:1.5px solid #ffc2d1 !important}
+  .face-thumb.silhouette{filter:brightness(0);opacity:.85}
   /* 顔コレクション */
   #faceModal{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:30}
   #faceModal.show{display:flex}
@@ -116,7 +129,7 @@
   .face-thumb{width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid #ffd6e0;background:#fff5f7}
   .face-cell.selected .face-thumb{border-color:#ff5a8a}
   .face-ph{width:64px;height:64px;border-radius:50%;background:#f0f0f0;border:3px solid #ddd;display:flex;align-items:center;justify-content:center;font-size:22px;color:#aaa;margin:0 auto}
-  .face-cell.locked{opacity:.55;cursor:default}
+  .face-cell.locked{cursor:default}
   .face-name{font-size:12.5px;font-weight:800;color:#444;margin-top:4px}
   .face-status{font-size:11px;color:#888}
   .face-cell.selected .face-status{color:#ff5a8a;font-weight:800}
@@ -139,6 +152,7 @@
       <div class="progress-text" id="progressText">0 / 20 クリア</div>
       <button id="soundBtn2" style="margin-top:8px;border:none;background:#fff;color:#c9184a;font-weight:800;font-size:12px;padding:6px 14px;border-radius:99px;cursor:pointer">🔊 音：オン（タップでBGM開始）</button>
       <button id="faceBtn" style="margin-top:8px;margin-left:6px;border:none;background:#fff;color:#c9184a;font-weight:800;font-size:12px;padding:6px 14px;border-radius:99px;cursor:pointer">😊 そっちの顔</button>
+      <span id="cukeText" style="display:inline-block;margin-top:8px;margin-left:6px;background:#fff;color:#2e7d32;font-weight:800;font-size:12px;padding:6px 14px;border-radius:99px">🥒×3</span>
       <div class="vol-box">
         <div class="vol-row"><span>🎵 BGM</span><input type="range" class="volBgm" min="0" max="100" value="45"><span class="volBgmVal vol-val">45%</span></div>
         <div class="vol-row"><span>🔔 効果音</span><input type="range" class="volSe" min="0" max="100" value="90"><span class="volSeVal vol-val">90%</span></div>
@@ -172,7 +186,7 @@
           <h2>Make out!! クリア！</h2>
           <p id="clearText">こっちとそっちがくっつきました</p>
           <p class="star-text" id="starText"></p>
-          <p class="get-text" id="itemGetText" style="display:none"></p>
+          <p class="get-text" id="cukeGetText" style="display:none"></p>
           <p class="get-text" id="faceGetText" style="display:none"></p>
           <div class="clear-actions">
             <button class="btn-sub" id="replayBtn">もう一度</button>
@@ -189,7 +203,6 @@
           <div class="clear-actions">
             <button class="btn-sub" id="failToSelectBtn">選択へ</button>
             <button class="btn-next" id="failRetryBtn">もう一度挑戦</button>
-            <button class="btn-next" id="failPlusBtn" style="display:none">➕ 回数+1を使って続ける</button>
           </div>
         </div>
       </div>
@@ -216,9 +229,10 @@
  <li>🧱<b>壊せる壁</b>（120〜）：勢いよくぶつかると壊れます。弱いと跳ね返されます。加速床やバウンド壁で速度を作ろう</li>
             <li><b>難易度8</b>のステージではキャラが少し小さくなり、コースが細かくなります</li>
             <li>🟣<b>小さい障害物</b>（丸・四角・三角）：当たるとはじかれてしまいます。避けて打とう</li>
-            <li>🎁<b>ヘルプアイテム</b>：画面下のボタンで使えます。➕回数+1（残り回数が増える）、🧭反射ガイド（狙いの軌道が見える）、🔍ミニボディ（小さくなって隙間を通りやすくなる）。ステージを初めてクリアすると1個もらえます。難易度はアイテムなしで遊ぶときの目安です</li>
+            <li>🎁<b>ヘルプアイテム</b>：ステージを選ぶと出るポップアップで選べます。➕回数+1（残り回数が増える）、🧭反射ガイド（狙いの軌道が見える）、🔍ミニボディ（小さくなって隙間を通りやすくなる）。アイテム1つにつき🥒キュウリ1個と交換です。難易度はアイテムなしで遊ぶときの目安です</li>
+            <li>🥒<b>キュウリ</b>：ステージを星2以上でクリアすると、20%の確率で1個ゲットできます。アイテムとの交換に使います</li>
             <li>⭐<b>星評価</b>：クリアしたときの使った回数で星が決まります。制限回数より2回以上少なくクリア（または1回でクリア）で★★★、制限−1回で★★☆、制限回数ちょうど（回数+1で超えた場合も）で★☆☆。いちばん良い星が記録されます</li>
-            <li>😊<b>そっちの顔</b>：星の合計が20増えるごとに新しい顔をゲット！ステージ選択画面の「そっちの顔」から選べます</li>
+            <li>😊<b>そっちの顔</b>：星の合計が20増えるごとに新しい顔をゲット！ステージ選択画面の「そっちの顔」から選べます。まだゲットしていない顔はシルエットで表示されます</li>
           </ul>
           <div class="vol-box">
             <div class="vol-row"><span>🎵 BGM</span><input type="range" class="volBgm" min="0" max="100" value="45"><span class="volBgmVal vol-val">45%</span></div>
@@ -230,12 +244,24 @@
     </div>
     <div class="game-bottom">
       <p>👆 <b>そっち</b>を引っ張って離そう — <b>逆方向</b>に飛ぶよ。壁の反射を使って <b>こっち</b> にくっつけよう</p>
-      <div class="item-bar">
-        <button class="item-btn" id="itemPlus">➕ 回数+1 <span class="item-stock" id="stockPlus">×3</span></button>
-        <button class="item-btn" id="itemGuide">🧭 反射ガイド <span class="item-stock" id="stockGuide">×3</span></button>
-        <button class="item-btn" id="itemMini">🔍 ミニボディ <span class="item-stock" id="stockMini">×3</span></button>
-      </div>
       <div class="power-wrap"><div id="powerFill"></div></div>
+    </div>
+  </div>
+  <div id="stageModal">
+    <div class="stage-card">
+      <h3 id="popupTitle">STAGE 1</h3>
+      <p class="popup-sub" id="popupSub"></p>
+      <p class="popup-meta" id="popupMeta"></p>
+      <p class="popup-cuke" id="popupCuke"></p>
+      <div class="popup-items">
+        <button class="popup-item" data-item="plus">➕ 回数+1<span>🥒×1と交換</span></button>
+        <button class="popup-item" data-item="guide">🧭 反射ガイド<span>🥒×1と交換</span></button>
+        <button class="popup-item" data-item="mini">🔍 ミニボディ<span>🥒×1と交換</span></button>
+      </div>
+      <div class="popup-actions">
+        <button class="popup-close" id="popupClose">閉じる</button>
+        <button class="popup-start" id="popupStart">スタート</button>
+      </div>
     </div>
   </div>
   <div id="faceModal">
@@ -397,7 +423,7 @@ function sfxBreak(){
 function doFail(msg){
   if(simMode){ simHitSpike=true; failed=true; kocchi.vx=0; kocchi.vy=0; return; }
   if(failed||cleared) return;
-  failed=true; failReason='spike'; kocchi.vx=0; kocchi.vy=0; playSE(seFail); updateFailPlusBtn(); updateItemBar();
+  failed=true; failReason='spike'; kocchi.vx=0; kocchi.vy=0; playSE(seFail);
   document.getElementById('failText').textContent=msg;
   setTimeout(()=>document.getElementById('failOverlay').classList.add('show'),350);
 }
@@ -417,7 +443,12 @@ function persist(){ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }
 
 // ========== ヘルプアイテム・顔コレクション ==========
 function isTest(){ return typeof TEST_MODE!=='undefined' && TEST_MODE; }
-if(!save.items) save.items={plus:3,guide:3,mini:3};
+if(save.cucumber===undefined){
+  // 移行：旧アイテム在庫の合計をキュウリ数にする（新規セーブは3個）
+  save.cucumber=save.items?((save.items.plus||0)+(save.items.guide||0)+(save.items.mini||0)):3;
+  delete save.items;
+  persist();
+}
 if(!save.face) save.face='default';
 if(!save.stars) save.stars={};
 save.cleared.forEach(n=>{ if(!save.stars[n]) save.stars[n]=1; }); // 星データのないクリア済みは★1扱い（移行）
@@ -429,36 +460,37 @@ const ITEM_NAMES={plus:'回数プラスワン',guide:'反射ガイド',mini:'ミ
 let itemGuide=false, itemMini=false;
 let failReason='shots';
 function sfxItem(){ tone(660,0.08,'sine',0.12); tone(990,0.14,'sine',0.12,0.06); }
-function updateItemBar(){
-  const set=(id,k,active)=>{
-    const b=document.getElementById(id); if(!b) return;
-    const st=document.getElementById('stock'+k.charAt(0).toUpperCase()+k.slice(1));
-    if(st) st.textContent=isTest()?'×∞':'×'+(save.items[k]||0);
-    b.classList.toggle('active',!!active);
-    b.disabled = cleared||failed||active||(!isTest()&&(save.items[k]||0)<=0);
-  };
-  set('itemPlus','plus',false);
-  set('itemGuide','guide',itemGuide);
-  set('itemMini','mini',itemMini);
+let stageItems={plus:false,guide:false,mini:false}; // このステージで有効なアイテム
+let popupStage=1;
+let popupItems={plus:false,guide:false,mini:false};
+function cucumberText(){ return isTest()?'🥒×∞':'🥒×'+(save.cucumber||0); }
+function updateCukeText(){ const el=document.getElementById('cukeText'); if(el) el.textContent=cucumberText(); }
+function popupCost(){ return (popupItems.plus?1:0)+(popupItems.guide?1:0)+(popupItems.mini?1:0); }
+function openStagePopup(num){
+  popupStage=num;
+  popupItems={plus:false,guide:false,mini:false};
+  renderPopup();
+  document.getElementById('stageModal').classList.add('show');
 }
-function useItem(k){
-  if(cleared||failed) return;
-  if(k==='guide'&&itemGuide) return;
-  if(k==='mini'&&itemMini) return;
-  if(!isTest()){ if((save.items[k]||0)<=0) return; save.items[k]--; persist(); }
-  if(k==='plus'){ shotLimit++; updateShotBadge(); }
-  if(k==='guide'){ itemGuide=true; }
-  if(k==='mini'){ itemMini=true; R=Math.round(24*charScale*0.75); }
-  sfxItem();
-  updateItemBar();
-}
-function updateFailPlusBtn(){
-  const b=document.getElementById('failPlusBtn'); if(!b) return;
-  b.style.display=(failReason==='shots'&&(isTest()||(save.items.plus||0)>0))?'':'none';
+function renderPopup(){
+  const st=STAGES[popupStage-1];
+  document.getElementById('popupTitle').textContent='STAGE '+popupStage;
+  document.getElementById('popupSub').textContent=st.sub;
+  const got=save.cleared.includes(popupStage)?starStr(save.stars[popupStage]||1):'未クリア';
+  document.getElementById('popupMeta').textContent=diffLabel(st.df)+' ・ '+st.limit+'回まで ・ '+got;
+  const cost=popupCost();
+  document.getElementById('popupCuke').textContent='所持 '+cucumberText()+'　／　交換に必要な🥒 '+cost+'個';
+  document.querySelectorAll('.popup-item').forEach(b=>{
+    const k=b.dataset.item;
+    b.classList.toggle('selected',!!popupItems[k]);
+    b.disabled=!popupItems[k]&&!isTest()&&cost>=(save.cucumber||0);
+  });
+  document.getElementById('popupStart').disabled=!isTest()&&cost>(save.cucumber||0);
 }
 // 顔コレクション（そっちの顔）
 const FACES=[
   {id:'default',src:'socchi.png',name:'いつもの顔',need:0},
+  {id:'normal',src:'socchi_old.png',name:'ノーマル',need:0},
   {id:'face1',src:'face1.png',name:'レインボーメガネ',need:20},
   {id:'face2',src:'face2.png',name:'ちょび丸メガネ',need:40},
   {id:'face3',src:'face3.png',name:'劇画',need:60},
@@ -481,7 +513,7 @@ const FACES=[
 const faceImgs={};
 FACES.forEach(f=>{
   const im=new Image(); const rec={img:im,ok:false}; faceImgs[f.id]=rec;
-  im.onload=()=>{ rec.ok=true; if(save.face===f.id) socchiImg=im; };
+  im.onload=()=>{ rec.ok=true; if(save.face===f.id) socchiImg=im; const m=document.getElementById('faceModal'); if(m&&m.classList.contains('show')) renderFaceGrid(); };
   im.onerror=()=>{ rec.ok=false; };
   im.src=f.src;
 });
@@ -500,10 +532,11 @@ function renderFaceGrid(){
     const unlocked=faceUnlocked(f);
     const selected=save.face===f.id;
     const cell=document.createElement('div');
-    cell.className='face-cell'+(selected?' selected':'')+((!ok||!unlocked)?' locked':'');
-    const status=!ok?'準備中':(selected?'選択中':(unlocked?'タップで選択':`あと★${f.need-totalStars()}でゲット`));
-    cell.innerHTML=(ok?`<img class="face-thumb" src="${f.src}" alt="">`:'<div class="face-ph">？</div>')
-      +`<div class="face-name">${f.name}</div><div class="face-status">${status}</div>`;
+    cell.className='face-cell'+(selected?' selected':'')+(unlocked?'':' locked');
+    const status=selected?'選択中':(!unlocked?`あと★${f.need-totalStars()}でゲット`:(ok?'タップで選択':'準備中'));
+    const thumb=!unlocked?`<img class="face-thumb silhouette" src="${f.src}" alt="">`
+      :(ok?`<img class="face-thumb" src="${f.src}" alt="">`:'<div class="face-ph">？</div>');
+    cell.innerHTML=thumb+`<div class="face-name">${unlocked?f.name:'？？？'}</div><div class="face-status">${status}</div>`;
     if(ok&&unlocked&&!selected){
       cell.addEventListener('click',()=>{ save.face=f.id; selectedFaceId=f.id; persist(); applyFace(); sfxItem(); renderFaceGrid(); });
     }
@@ -542,11 +575,12 @@ function renderSelect(){
     pathWrap.appendChild(node);
   });
   pathWrap.querySelectorAll('.heart-btn:not(.locked)').forEach(btn=>{
-    btn.addEventListener('click',()=>startStage(parseInt(btn.dataset.stage)));
+    btn.addEventListener('click',()=>openStagePopup(parseInt(btn.dataset.stage)));
   });
   const c=save.cleared.length;
   document.getElementById('progressFill').style.width=(c/STAGES.length*100)+'%';
   document.getElementById('progressText').textContent=`${c} / ${STAGES.length} クリア　★合計 ${totalStars()}　／　ステージ${save.unlocked}まで開放中`;
+  updateCukeText();
 }
 function showSelect(){
   document.getElementById('gameScreen').style.display='none';
@@ -600,10 +634,10 @@ function startStage(num){
   gateState={};
   stageStartMs=performance.now();
   insideKeys=new Set(); warpReadyAt=0; warpArmed=true;
-  shots=0; cleared=false; failed=false; shotLimit=st.limit||3; if(failTimer){clearTimeout(failTimer); failTimer=null;} particles=[];
-  itemGuide=false; itemMini=false; failReason='shots';
+  shots=0; cleared=false; failed=false; shotLimit=(st.limit||3)+(stageItems.plus?1:0); if(failTimer){clearTimeout(failTimer); failTimer=null;} particles=[];
+  itemGuide=stageItems.guide; itemMini=stageItems.mini; failReason='shots';
+  if(itemMini) R=Math.round(24*charScale*0.75);
   dragging=false; dragStart=null; dragNow=null;
-  updateItemBar();
   document.getElementById('stageTitle').textContent='STAGE '+num;
   document.getElementById('stageSub').textContent=st.sub+'（'+diffLabel(st.df)+'）';
   updateShotBadge();
@@ -687,7 +721,7 @@ function physics(){
     if(!failTimer){
       failTimer=setTimeout(()=>{
         if(!cleared && shotsLeft()<=0 && !isMoving()){
-          failed=true; failReason='shots'; playSE(seFail); updateFailPlusBtn(); updateItemBar();
+          failed=true; failReason='shots'; playSE(seFail);
           document.getElementById('failText').textContent=`ステージ${currentStage}は ${shotLimit} 回まででした。角度と強さを変えてみよう`;
           document.getElementById('failOverlay').classList.add('show');
         }
@@ -920,23 +954,20 @@ function physics(){
     const starsBefore=totalStars();
     if(starsNow>prevStars) save.stars[currentStage]=starsNow;
     const starsAfter=totalStars();
-    let itemMsg='', faceMsg='';
-    if(firstClear&&!isTest()){
-      let best='plus';
-      ['plus','guide','mini'].forEach(k=>{ if((save.items[k]||0)<(save.items[best]||0)) best=k; });
-      save.items[best]=(save.items[best]||0)+1;
-      itemMsg='🎁 アイテム+1（'+ITEM_NAMES[best]+'）';
+    let cukeMsg='', faceMsg='';
+    if(starsNow>=2&&Math.random()<0.2){
+      if(!isTest()) save.cucumber=(save.cucumber||0)+1;
+      cukeMsg='🥒 キュウリをゲットしました！';
     }
     const nf=FACES.find(f=>f.need>starsBefore&&f.need<=starsAfter);
     if(nf&&faceImgs[nf.id]&&faceImgs[nf.id].ok) faceMsg='🎉 新しい顔をゲット！「'+nf.name+'」';
     persist();
-    updateItemBar();
     setTimeout(()=>{
       document.getElementById('makeoutFlash').classList.remove('show');
       document.getElementById('clearText').textContent=
         currentStage===STAGES.length ? `全${STAGES.length}ステージ制覇！おめでとう💕` : `ステージ${currentStage}クリア！ ${shots}ショットでくっつきました`;
       document.getElementById('starText').textContent=starStr(starsNow)+((prevStars>0&&starsNow>prevStars)?' 自己ベスト更新！':'');
-      const it=document.getElementById('itemGetText'); it.textContent=itemMsg; it.style.display=itemMsg?'':'none';
+      const it=document.getElementById('cukeGetText'); it.textContent=cukeMsg; it.style.display=cukeMsg?'':'none';
       const ft=document.getElementById('faceGetText'); ft.textContent=faceMsg; ft.style.display=faceMsg?'':'none';
       document.getElementById('nextBtn').textContent= currentStage===STAGES.length ? '全クリア🎉' : '次へ ›';
       document.getElementById('clearOverlay').classList.add('show');
@@ -1364,7 +1395,7 @@ document.getElementById('retryBtn').onclick=()=>startStage(currentStage);
 document.getElementById('replayBtn').onclick=()=>startStage(currentStage);
 document.getElementById('toSelectBtn').onclick=showSelect;
 document.getElementById('nextBtn').onclick=()=>{
-  if(currentStage>=STAGES.length){ showSelect(); } else { startStage(currentStage+1); }
+  if(currentStage>=STAGES.length){ showSelect(); } else { openStagePopup(currentStage+1); }
 };
 document.getElementById('failRetryBtn').onclick=()=>startStage(currentStage);
 document.getElementById('failToSelectBtn').onclick=showSelect;
@@ -1373,16 +1404,28 @@ document.getElementById('soundBtn').onclick=()=>setSound(!soundOn);
 document.getElementById('soundBtn2').onclick=()=>setSound(!soundOn);
 document.getElementById('howtoClose').onclick=()=>document.getElementById('howto').classList.remove('show');
 document.getElementById('howto').addEventListener('click',e=>{ if(e.target.id==='howto') e.target.classList.remove('show'); });
-document.getElementById('itemPlus').onclick=()=>useItem('plus');
-document.getElementById('itemGuide').onclick=()=>useItem('guide');
-document.getElementById('itemMini').onclick=()=>useItem('mini');
-document.getElementById('failPlusBtn').onclick=()=>{
-  if(!failed||failReason!=='shots') return;
-  if(!isTest()){ if((save.items.plus||0)<=0) return; save.items.plus--; persist(); }
-  shotLimit++; failed=false;
-  if(failTimer){ clearTimeout(failTimer); failTimer=null; }
-  document.getElementById('failOverlay').classList.remove('show');
-  updateShotBadge(); updateItemBar(); sfxItem();
+document.querySelectorAll('.popup-item').forEach(b=>{
+  b.onclick=()=>{
+    const k=b.dataset.item;
+    if(!popupItems[k]&&!isTest()&&popupCost()>=(save.cucumber||0)) return;
+    popupItems[k]=!popupItems[k];
+    sfxItem();
+    renderPopup();
+  };
+});
+document.getElementById('popupClose').onclick=()=>document.getElementById('stageModal').classList.remove('show');
+document.getElementById('stageModal').addEventListener('click',e=>{ if(e.target.id==='stageModal') e.target.classList.remove('show'); });
+document.getElementById('popupStart').onclick=()=>{
+  const cost=popupCost();
+  if(!isTest()){
+    if(cost>(save.cucumber||0)) return;
+    save.cucumber-=cost;
+    persist();
+  }
+  stageItems={plus:popupItems.plus,guide:popupItems.guide,mini:popupItems.mini};
+  document.getElementById('stageModal').classList.remove('show');
+  if(cost>0) sfxItem();
+  startStage(popupStage);
 };
 document.getElementById('faceBtn').onclick=()=>{ renderFaceGrid(); document.getElementById('faceModal').classList.add('show'); };
 document.getElementById('faceClose').onclick=()=>document.getElementById('faceModal').classList.remove('show');
