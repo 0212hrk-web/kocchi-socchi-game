@@ -168,7 +168,7 @@
   .heart-btn.hidden-stage svg{filter:drop-shadow(0 6px 12px rgba(112,72,232,.55))}
   .stage-label.hidden-label{color:#5f3dc4;border-color:#d0bfff;background:#f3f0ff}
   /* ===== 新しい顔ゲット演出（集中線＋大きな顔＋紙吹雪） ===== */
-  #faceGetPopup{position:absolute;inset:0;z-index:60;display:none;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(circle at 50% 40%,#fff7d6 0,#ffd6e3 52%,#ff8fab 100%);cursor:pointer}
+  #faceGetPopup{position:absolute;inset:0;z-index:60;display:none;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(circle at 50% 40%,#fff7d6 0,#ffd6e3 52%,#ff8fab 100%)}
   #faceGetPopup.show{display:flex}
   .face-get-lines{position:absolute;left:50%;top:40%;width:170vmax;height:170vmax;border-radius:50%;pointer-events:none;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.6) 0deg 5deg,rgba(255,255,255,0) 5deg 11deg);animation:faceLinesSpin 26s linear infinite}
   .face-get-lines.rev{background:repeating-conic-gradient(from 3deg,rgba(255,90,138,.28) 0deg 4deg,rgba(255,90,138,0) 4deg 13deg);animation:faceLinesSpinRev 38s linear infinite}
@@ -192,8 +192,9 @@
   @keyframes faceSparkle{from{transform:scale(.7) rotate(-14deg);opacity:.55}to{transform:scale(1.25) rotate(14deg);opacity:1}}
   .face-get-name{font-size:38px;font-weight:900;color:#fff;letter-spacing:.03em;text-shadow:0 2px 0 #c9184a,0 5px 16px rgba(201,24,74,.55);margin-top:8px}
   .face-get-sub{font-size:14px;font-weight:800;color:#7a1030;margin-top:8px;text-shadow:0 1px 0 rgba(255,255,255,.7)}
-  #faceGetClose{margin-top:20px;padding:14px 44px;border:none;border-radius:99px;background:#ff5a8a;color:#fff;font-weight:900;font-size:17px;cursor:pointer;box-shadow:0 8px 20px rgba(201,24,74,.45);animation:faceGetTitlePulse .8s ease-in-out infinite alternate}
+  #faceGetClose{margin-top:22px;padding:16px 56px;border:none;border-radius:99px;background:#ff5a8a;color:#fff;font-weight:900;font-size:19px;cursor:pointer;box-shadow:0 8px 20px rgba(201,24,74,.45);animation:faceGetTitlePulse .8s ease-in-out infinite alternate}
   #faceGetClose:active{transform:scale(.95)}
+  #faceGetClose:disabled{opacity:.45;cursor:default;animation:none}
 </style>
 </head>
 <body>
@@ -714,9 +715,24 @@ function renderFaceGrid(){
 
 // 新しい顔ゲット演出：集中線＋大きな顔＋紙吹雪の全画面ポップアップ。
 // 複数同時ゲットの場合はキューに入れて1つずつ順番に表示する。
-// 自動では消えず、タップ／ボタンで閉じる（見逃し防止）。
+// 自動では消えず、閉じるボタンでのみ閉じる（背景タップ・誤タップで消えないように）。
 const faceGetQueue=[];
-function sfxFanfare(){ [523,659,784,1047].forEach((f,i)=>tone(f,0.22,'triangle',0.16,i*0.11)); tone(1319,0.4,'sine',0.14,0.46); }
+// お披露目効果音：「ででーん！」（低音＋和音のインパクト）→「きらーん」（高音のキラキラ）。
+// tone() 経由なので効果音スライダーとミュート設定に従う。
+function sfxFanfare(){
+  ensureAudio();
+  // ででーん！：低音のドーン＋和音のジャーン
+  tone(65,0.7,'sine',0.30,0);            // 低音の芯（ティンパニっぽく）
+  tone(131,0.6,'sawtooth',0.13,0);       // C3
+  tone(196,0.6,'sawtooth',0.11,0);       // G3
+  tone(262,0.6,'triangle',0.18,0);       // C4
+  tone(330,0.55,'triangle',0.15,0.02);   // E4
+  tone(392,0.55,'triangle',0.15,0.02);   // G4
+  tone(523,0.5,'triangle',0.14,0.04);    // C5
+  // きらーん：高音アルペジオ＋グリッサンド
+  [1319,1568,2093,2637,3136].forEach((f,i)=>tone(f,0.35,'sine',0.11,0.28+i*0.08));
+  tone(1568,0.55,'sine',0.07,0.28,4186); // シャラーンと駆け上がる
+}
 function makeFaceConfetti(){
   const box=document.getElementById('faceGetConfetti');
   if(!box) return;
@@ -755,7 +771,12 @@ function displayFaceGet(){
   const nm=document.getElementById('faceGetName');
   if(nm) nm.textContent='「'+face.name+'」';
   const btn=document.getElementById('faceGetClose');
-  if(btn) btn.textContent=faceGetQueue.length>1?'つぎへ ›':'やったー！';
+  if(btn){
+    btn.textContent=faceGetQueue.length>1?'つぎへ ›':'やったー！';
+    // 表示直後の誤タップで閉じないよう、0.5秒だけボタンを無効化する
+    btn.disabled=true;
+    setTimeout(()=>{ btn.disabled=false; },500);
+  }
   makeFaceConfetti();
   pop.classList.remove('show'); void pop.offsetWidth; // アニメーションを最初から再生する
   pop.classList.add('show');
@@ -768,8 +789,9 @@ function closeFaceGetPopup(){
   if(pop) pop.classList.remove('show');
 }
 (function(){
-  const pop=document.getElementById('faceGetPopup');
-  if(pop) pop.addEventListener('click',closeFaceGetPopup); // 画面タップ／ボタンどちらでも閉じる
+  // 閉じるのはボタンだけ。背景・画面タップでは閉じない（誤タップで見逃さないため）
+  const btn=document.getElementById('faceGetClose');
+  if(btn) btn.addEventListener('click',closeFaceGetPopup);
 })();
 
 // ひみつの暗号：コード→報酬の対応表（将来コードを追加しやすい形）。同じ暗号は1回のみ使用可（save.usedCodesに記録）
