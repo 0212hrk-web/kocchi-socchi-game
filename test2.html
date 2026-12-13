@@ -547,6 +547,7 @@ document.addEventListener('pointerdown', ensureAudio, {passive:true});
 
 // ========== 進行状況 ==========
 const SAVE_KEY='kocchiSocchiTest2SaveV1';
+const FACE_LEGACY_MIGRATION=false; // テスト版2は新しい条件（35星ごと）通りの解放状態にする
 // テスト版2：セーブが無い初回だけ、ステージ1〜100を★3クリア済み（星合計300）・
 // ステージ101まで開放・キュウリ3個の状態を種まきする。既存セーブは上書きしない。
 let save=(()=>{
@@ -606,28 +607,28 @@ function renderPopup(){
   });
   document.getElementById('popupStart').disabled=!isTest()&&cost>(save.cucumber||0);
 }
-// 顔コレクション（そっちの顔）
+// 顔コレクション（そっちの顔）。星35個ごとに1種ゲット（35〜630）。
 const FACES=[
   {id:'default',src:'socchi.png',name:'いつもの顔',need:0},
   {id:'normal',src:'socchi_old.png',name:'フラッシュ',need:0,hidden:true}, // シークレット顔：本番では一覧に出さず通常ゲット不可（ゲット方法は未定）
-  {id:'face1',src:'face1.png',name:'レインボーメガネ',need:20},
-  {id:'face2',src:'face2.png',name:'ちょび丸メガネ',need:40},
-  {id:'face3',src:'face3.png',name:'劇画',need:60},
-  {id:'face4',src:'face4.png',name:'ケーキ帽子',need:80},
-  {id:'face5',src:'face5.png',name:'でかくちびる',need:100},
-  {id:'face6',src:'face6.png',name:'にっこり',need:120},
-  {id:'face7',src:'face7.png',name:'ドットヒゲ',need:140},
-  {id:'face8',src:'face8.png',name:'芽生え',need:160},
-  {id:'face9',src:'face9.png',name:'金髪',need:180},
-  {id:'face10',src:'face10.png',name:'リボン',need:200},
-  {id:'face11',src:'face11.png',name:'セピア',need:220},
-  {id:'face12',src:'face12.png',name:'ハートキャップ',need:240},
-  {id:'face13',src:'face13.png',name:'宇宙人',need:260},
-  {id:'face14',src:'face14.png',name:'トマト',need:280},
-  {id:'face15',src:'face15.png',name:'サンタ',need:300},
-  {id:'face16',src:'face16.png',name:'おじいちゃん',need:320},
-  {id:'face17',src:'face17.png',name:'にゃんこ',need:340},
-  {id:'face18',src:'face18.png',name:'ガイコツ',need:360},
+  {id:'face1',src:'face1.png',name:'レインボーメガネ',need:35},
+  {id:'face2',src:'face2.png',name:'ちょび丸メガネ',need:70},
+  {id:'face3',src:'face3.png',name:'劇画',need:105},
+  {id:'face4',src:'face4.png',name:'ケーキ帽子',need:140},
+  {id:'face5',src:'face5.png',name:'でかくちびる',need:175},
+  {id:'face6',src:'face6.png',name:'にっこり',need:210},
+  {id:'face7',src:'face7.png',name:'ドットヒゲ',need:245},
+  {id:'face8',src:'face8.png',name:'芽生え',need:280},
+  {id:'face9',src:'face9.png',name:'金髪',need:315},
+  {id:'face10',src:'face10.png',name:'リボン',need:350},
+  {id:'face11',src:'face11.png',name:'セピア',need:385},
+  {id:'face12',src:'face12.png',name:'ハートキャップ',need:420},
+  {id:'face13',src:'face13.png',name:'宇宙人',need:455},
+  {id:'face14',src:'face14.png',name:'トマト',need:490},
+  {id:'face15',src:'face15.png',name:'サンタ',need:525},
+  {id:'face16',src:'face16.png',name:'おじいちゃん',need:560},
+  {id:'face17',src:'face17.png',name:'にゃんこ',need:595},
+  {id:'face18',src:'face18.png',name:'ガイコツ',need:630},
 ];
 const faceImgs={};
 FACES.forEach(f=>{
@@ -641,7 +642,31 @@ FACES.forEach(f=>{
 function faceUnlocked(f){
   if(isTest()) return true;
   if(f.hidden) return !!(save.secretFaces&&save.secretFaces[f.id]);
-  return totalStars()>=f.need;
+  // 一度ゲットした顔は save.unlockedFaces に記録され、条件が変わっても取り上げない
+  return !!(save.unlockedFaces&&save.unlockedFaces[f.id])||totalStars()>=f.need;
+}
+// 顔ゲット条件の変更（20星ごと→35星ごと、2026-12-13）の移行。
+// 本番セーブで旧条件（20星ごと）で解放済みだった顔は、解放済みとして記録して残す。
+// テスト版・テスト版2のセーブは星300個の種まき等で旧条件の解放を引き継がない
+// （テスト版2は星300で8種目まで解放、という新しい条件通りの状態にする）。
+if(!save.unlockedFaces){
+  save.unlockedFaces={};
+  if(FACE_LEGACY_MIGRATION){
+    const ts=totalStars();
+    // 星は減らないので、ゲット済み（選択中含む）の顔は旧条件の判定で必ず拾える
+    FACES.forEach((f,i)=>{ if(i>=2&&ts>=(i-1)*20) save.unlockedFaces[f.id]=true; });
+  }
+  persist();
+}
+// 現在の条件で解放済みの顔も記録しておく（将来また条件が変わっても取り上げないため）
+{
+  let changed=false;
+  FACES.forEach(f=>{
+    if(!f.hidden&&f.need>0&&totalStars()>=f.need&&!save.unlockedFaces[f.id]){
+      save.unlockedFaces[f.id]=true; changed=true;
+    }
+  });
+  if(changed) persist();
 }
 // 一覧に出すかどうか。未解放のシークレット顔はシルエットも含めて一切表示しない。
 function faceVisible(f){ return !f.hidden||faceUnlocked(f); }
@@ -1256,8 +1281,11 @@ function physics(){
       if(!isTest()) save.cucumber=(save.cucumber||0)+1;
       cukeMsg='🥒 キュウリをゲットしました！';
     }
-    // 星の節目を超えた分だけ新しい顔をゲット（複数同時なら全部ポップアップで順番に表示）
-    const newFaces=FACES.filter(f=>!f.hidden&&f.need>starsBefore&&f.need<=starsAfter);
+    // 星の節目を超えた分だけ新しい顔をゲット（複数同時なら全部ポップアップで順番に表示）。
+    // 旧条件で解放済みの顔（unlockedFacesに記録済み）は、節目を改めて超えても再ゲット扱いにしない。
+    const newFaces=FACES.filter(f=>!f.hidden&&f.need>starsBefore&&f.need<=starsAfter&&!(save.unlockedFaces&&save.unlockedFaces[f.id]));
+    save.unlockedFaces=save.unlockedFaces||{};
+    newFaces.forEach(f=>{ save.unlockedFaces[f.id]=true; });
     persist();
     setTimeout(()=>{
       document.getElementById('makeoutFlash').classList.remove('show');
