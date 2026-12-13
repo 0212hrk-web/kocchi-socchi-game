@@ -607,10 +607,12 @@ function renderPopup(){
   });
   document.getElementById('popupStart').disabled=!isTest()&&cost>(save.cucumber||0);
 }
-// 顔コレクション（そっちの顔）。星35個ごとに1種ゲット（35〜630）。
+// 顔コレクション（そっちの顔）。星ゲット顔は全20種で、星30個ごとに1種ゲット（30〜600）。
+// シークレット顔（フラッシュ・サンタ）は星ではゲットできず、ひみつの暗号でのみゲットできる。
 const FACES=[
   {id:'default',src:'socchi.png',name:'いつもの顔',need:0},
-  {id:'normal',src:'socchi_old.png',name:'フラッシュ',need:0,hidden:true}, // シークレット顔：本番では一覧に出さず通常ゲット不可（ゲット方法は未定）
+  {id:'normal',src:'socchi_old.png',name:'フラッシュ',need:0,hidden:true}, // シークレット顔：本番では一覧に出さず、暗号FLASH4でゲット
+  {id:'face15',src:'face15.png',name:'サンタ',need:0,hidden:true}, // シークレット顔：本番では一覧に出さず、暗号XMAS25でゲット
   {id:'face1',src:'face1.png',name:'レインボーメガネ',need:30},
   {id:'face2',src:'face2.png',name:'ちょび丸メガネ',need:60},
   {id:'face3',src:'face3.png',name:'劇画',need:90},
@@ -625,10 +627,12 @@ const FACES=[
   {id:'face12',src:'face12.png',name:'ハートキャップ',need:360},
   {id:'face13',src:'face13.png',name:'宇宙人',need:390},
   {id:'face14',src:'face14.png',name:'トマト',need:420},
-  {id:'face15',src:'face15.png',name:'サンタ',need:450},
+  {id:'face20',src:'face20.png',name:'スライム',need:450},
   {id:'face16',src:'face16.png',name:'おじいちゃん',need:480},
   {id:'face17',src:'face17.png',name:'にゃんこ',need:510},
   {id:'face18',src:'face18.png',name:'ガイコツ',need:540},
+  {id:'face19',src:'face19.png',name:'坊主',need:570},
+  {id:'face21',src:'face21.png',name:'サングラス',need:600},
 ];
 const faceImgs={};
 FACES.forEach(f=>{
@@ -638,23 +642,37 @@ FACES.forEach(f=>{
   im.src=f.src;
 });
 // 顔の解放判定はここに集約。hidden（シークレット）顔は星では解放されず、
-// 将来ゲット方法を決めたら save.secretFaces[f.id]=true を立てるだけで解放・表示される。
+// ひみつの暗号で save.secretFaces[f.id]=true が立ったときだけ解放・表示される。
+// サンタのように以前は星ゲットだった顔は、解放済み記録（unlockedFaces）が
+// 残っているセーブでは解放済みのままにする（取り上げない）。
 function faceUnlocked(f){
   if(isTest()) return true;
-  if(f.hidden) return !!(save.secretFaces&&save.secretFaces[f.id]);
+  if(f.hidden) return !!((save.secretFaces&&save.secretFaces[f.id])||(save.unlockedFaces&&save.unlockedFaces[f.id]));
   // 一度ゲットした顔は save.unlockedFaces に記録され、条件が変わっても取り上げない
   return !!(save.unlockedFaces&&save.unlockedFaces[f.id])||totalStars()>=f.need;
 }
-// 顔ゲット条件の変更（20星ごと→35星ごと、2026-12-13）の移行。
+// 顔ゲット条件の変更（20星ごと→30星ごと、2026-12-13）の移行。
 // 本番セーブで旧条件（20星ごと）で解放済みだった顔は、解放済みとして記録して残す。
 // テスト版・テスト版2のセーブは星300個の種まき等で旧条件の解放を引き継がない
-// （テスト版2は星300で8種目まで解放、という新しい条件通りの状態にする）。
+// （テスト版2は星300で10種目まで解放、という新しい条件通りの状態にする）。
 if(!save.unlockedFaces){
   save.unlockedFaces={};
   if(FACE_LEGACY_MIGRATION){
     const ts=totalStars();
-    // 星は減らないので、ゲット済み（選択中含む）の顔は旧条件の判定で必ず拾える
-    FACES.forEach((f,i)=>{ if(i>=2&&ts>=(i-1)*20) save.unlockedFaces[f.id]=true; });
+    // 対象は旧条件（20星ごと）の時代に星ゲットだった顔だけをidで明示する。
+    // 並び替えで解放状態がずれないよう、配列の位置では判定しない。
+    // サンタ（face15）はシークレット顔になったので移行では解放しない。
+    // スライム（face20）・坊主（face19）・サングラス（face21）も後から
+    // 追加した顔なので移行では解放しない。
+    const LEGACY_FACE_NEED={
+      face1:20,face2:40,face3:60,face4:80,face5:100,face6:120,face7:140,
+      face8:160,face9:180,face10:200,face11:220,face12:240,face13:260,
+      face14:280,face16:320,face17:340,face18:360
+    };
+    FACES.forEach(f=>{
+      const legacyNeed=LEGACY_FACE_NEED[f.id];
+      if(legacyNeed&&ts>=legacyNeed) save.unlockedFaces[f.id]=true;
+    });
   }
   persist();
 }
@@ -765,6 +783,7 @@ function closeFaceGetPopup(){
 // ひみつの暗号：コード→報酬の対応表（将来コードを追加しやすい形）。同じ暗号は1回のみ使用可（save.usedCodesに記録）
 const SECRET_CODES={
   'FLASH4':{type:'face',id:'normal',msg:'🎉 フラッシュをゲット！'},
+  'XMAS25':{type:'face',id:'face15',msg:'🎉 サンタをゲット！'},
   '9RIDAY':{type:'cucumber',amount:12,msg:'🥒 キュウリの詰め合わせ12本ゲット！'},
 };
 // 全角英数字→半角、小文字→大文字、英数字以外は除去、最大6文字
