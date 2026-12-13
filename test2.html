@@ -167,6 +167,33 @@
   /* 隠しステージ（紫） */
   .heart-btn.hidden-stage svg{filter:drop-shadow(0 6px 12px rgba(112,72,232,.55))}
   .stage-label.hidden-label{color:#5f3dc4;border-color:#d0bfff;background:#f3f0ff}
+  /* ===== 新しい顔ゲット演出（集中線＋大きな顔＋紙吹雪） ===== */
+  #faceGetPopup{position:absolute;inset:0;z-index:60;display:none;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(circle at 50% 40%,#fff7d6 0,#ffd6e3 52%,#ff8fab 100%);cursor:pointer}
+  #faceGetPopup.show{display:flex}
+  .face-get-lines{position:absolute;left:50%;top:40%;width:170vmax;height:170vmax;border-radius:50%;pointer-events:none;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.6) 0deg 5deg,rgba(255,255,255,0) 5deg 11deg);animation:faceLinesSpin 26s linear infinite}
+  .face-get-lines.rev{background:repeating-conic-gradient(from 3deg,rgba(255,90,138,.28) 0deg 4deg,rgba(255,90,138,0) 4deg 13deg);animation:faceLinesSpinRev 38s linear infinite}
+  @keyframes faceLinesSpin{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+  @keyframes faceLinesSpinRev{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(-360deg)}}
+  .face-get-confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  .face-get-confetti i{position:absolute;top:-24px;display:block;border-radius:2px;animation-name:faceConfettiFall;animation-timing-function:linear;animation-iteration-count:infinite}
+  @keyframes faceConfettiFall{0%{transform:translateY(0) rotate(0deg);opacity:1}85%{opacity:1}100%{transform:translateY(112dvh) rotate(720deg);opacity:0}}
+  .face-get-card{position:relative;text-align:center;padding:20px 18px;max-width:100%;animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+  .face-get-title{font-size:31px;font-weight:900;color:#c9184a;letter-spacing:.02em;text-shadow:0 2px 0 #fff,0 4px 14px rgba(201,24,74,.35);animation:faceGetTitlePulse 1s ease-in-out infinite alternate}
+  @keyframes faceGetTitlePulse{from{transform:scale(1)}to{transform:scale(1.06)}}
+  .face-get-imgwrap{position:relative;width:224px;height:224px;margin:18px auto 6px}
+  .face-get-img{width:224px;height:224px;border-radius:50%;object-fit:cover;border:7px solid #fff;background:#fff5f7;box-shadow:0 14px 36px rgba(201,24,74,.45),0 0 0 6px #ffd60a;animation:faceGetBounce .8s cubic-bezier(.2,1.6,.4,1) both,faceGetFloat 2.2s .8s ease-in-out infinite alternate}
+  @keyframes faceGetBounce{0%{transform:scale(.2) rotate(-12deg);opacity:0}60%{transform:scale(1.12) rotate(3deg);opacity:1}100%{transform:scale(1) rotate(0deg)}}
+  @keyframes faceGetFloat{from{transform:translateY(0) rotate(-1.5deg)}to{transform:translateY(-9px) rotate(1.5deg)}}
+  .face-get-sparkle{position:absolute;font-size:30px;pointer-events:none;animation:faceSparkle .9s ease-in-out infinite alternate}
+  .face-get-sparkle.s1{left:-16px;top:8px}
+  .face-get-sparkle.s2{right:-16px;top:26px;animation-delay:.25s}
+  .face-get-sparkle.s3{left:2px;bottom:4px;animation-delay:.5s;font-size:24px}
+  .face-get-sparkle.s4{right:0;bottom:18px;animation-delay:.7s;font-size:24px}
+  @keyframes faceSparkle{from{transform:scale(.7) rotate(-14deg);opacity:.55}to{transform:scale(1.25) rotate(14deg);opacity:1}}
+  .face-get-name{font-size:38px;font-weight:900;color:#fff;letter-spacing:.03em;text-shadow:0 2px 0 #c9184a,0 5px 16px rgba(201,24,74,.55);margin-top:8px}
+  .face-get-sub{font-size:14px;font-weight:800;color:#7a1030;margin-top:8px;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+  #faceGetClose{margin-top:20px;padding:14px 44px;border:none;border-radius:99px;background:#ff5a8a;color:#fff;font-weight:900;font-size:17px;cursor:pointer;box-shadow:0 8px 20px rgba(201,24,74,.45);animation:faceGetTitlePulse .8s ease-in-out infinite alternate}
+  #faceGetClose:active{transform:scale(.95)}
 </style>
 </head>
 <body>
@@ -177,7 +204,7 @@
       <h1><small>💕 こっちとそっちの</small>ドキドキ Make out ゲーム</h1>
       <p>そっちを引っ張って、逆方向に飛ばそう<br>壁で反射して、こっちにくっつけたらクリア！</p>
       <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
-      <div class="progress-text" id="progressText">0 / 20 クリア</div>
+      <div class="progress-text" id="progressText">0ステージクリア</div>
       <div class="progress-text" style="color:#b5651d;font-weight:bold">🧪 テスト版2：星300個の状態</div>
       <div class="header-controls">
         <button id="soundBtn2" class="pill">🔊 音：オン（タップでBGM開始）</button>
@@ -222,7 +249,6 @@
           <p id="clearText">こっちとそっちがくっつきました</p>
           <p class="star-text" id="starText"></p>
           <p class="get-text" id="cukeGetText" style="display:none"></p>
-          <p class="get-text" id="faceGetText" style="display:none"></p>
           <div class="clear-actions">
             <button class="btn-sub" id="replayBtn">もう一度</button>
             <button class="btn-sub" id="toSelectBtn">選択へ</button>
@@ -315,6 +341,24 @@
       <input id="secretCode" type="text" placeholder="暗号を入力" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="ひみつの暗号">
       <div id="secretMsg"></div>
       <button id="secretClose">閉じる</button>
+    </div>
+  </div>
+  <div id="faceGetPopup">
+    <div class="face-get-lines"></div>
+    <div class="face-get-lines rev"></div>
+    <div class="face-get-confetti" id="faceGetConfetti"></div>
+    <div class="face-get-card">
+      <div class="face-get-title">🎉 新しい顔をゲット！</div>
+      <div class="face-get-imgwrap">
+        <img id="faceGetImg" class="face-get-img" alt="">
+        <span class="face-get-sparkle s1">✨</span>
+        <span class="face-get-sparkle s2">⭐</span>
+        <span class="face-get-sparkle s3">💖</span>
+        <span class="face-get-sparkle s4">✨</span>
+      </div>
+      <div class="face-get-name" id="faceGetName"></div>
+      <p class="face-get-sub">ステージ選択の「そっちの顔」から選べるよ</p>
+      <button id="faceGetClose">やったー！</button>
     </div>
   </div>
 </div>
@@ -633,6 +677,66 @@ function renderFaceGrid(){
   });
 }
 
+// 新しい顔ゲット演出：集中線＋大きな顔＋紙吹雪の全画面ポップアップ。
+// 複数同時ゲットの場合はキューに入れて1つずつ順番に表示する。
+// 自動では消えず、タップ／ボタンで閉じる（見逃し防止）。
+const faceGetQueue=[];
+function sfxFanfare(){ [523,659,784,1047].forEach((f,i)=>tone(f,0.22,'triangle',0.16,i*0.11)); tone(1319,0.4,'sine',0.14,0.46); }
+function makeFaceConfetti(){
+  const box=document.getElementById('faceGetConfetti');
+  if(!box) return;
+  box.innerHTML='';
+  const colors=['#ff5a8a','#ffd60a','#3a86ff','#2ec4b6','#7048e8','#ff8fab','#ffffff'];
+  for(let i=0;i<42;i++){
+    const p=document.createElement('i');
+    const w=6+Math.random()*7;
+    p.style.left=(Math.random()*100)+'%';
+    p.style.width=w+'px';
+    p.style.height=(w*(0.5+Math.random()))+'px';
+    p.style.background=colors[i%colors.length];
+    p.style.animationDuration=(2.4+Math.random()*2.2)+'s';
+    p.style.animationDelay=(-Math.random()*3)+'s';
+    if(i%5===0) p.style.borderRadius='50%';
+    box.appendChild(p);
+  }
+}
+function showFaceGetPopup(face){
+  if(!face) return;
+  faceGetQueue.push(face);
+  const pop=document.getElementById('faceGetPopup');
+  if(pop&&!pop.classList.contains('show')) displayFaceGet();
+  else if(faceGetQueue.length>1){
+    // 表示中に追加されたらボタン表示を「つぎへ」に更新する
+    const btn=document.getElementById('faceGetClose');
+    if(btn) btn.textContent='つぎへ ›';
+  }
+}
+function displayFaceGet(){
+  const pop=document.getElementById('faceGetPopup');
+  const face=faceGetQueue[0];
+  if(!pop||!face){ if(pop) pop.classList.remove('show'); return; }
+  const img=document.getElementById('faceGetImg');
+  if(img) img.src=face.src;
+  const nm=document.getElementById('faceGetName');
+  if(nm) nm.textContent='「'+face.name+'」';
+  const btn=document.getElementById('faceGetClose');
+  if(btn) btn.textContent=faceGetQueue.length>1?'つぎへ ›':'やったー！';
+  makeFaceConfetti();
+  pop.classList.remove('show'); void pop.offsetWidth; // アニメーションを最初から再生する
+  pop.classList.add('show');
+  sfxFanfare();
+}
+function closeFaceGetPopup(){
+  faceGetQueue.shift();
+  if(faceGetQueue.length>0){ displayFaceGet(); return; }
+  const pop=document.getElementById('faceGetPopup');
+  if(pop) pop.classList.remove('show');
+}
+(function(){
+  const pop=document.getElementById('faceGetPopup');
+  if(pop) pop.addEventListener('click',closeFaceGetPopup); // 画面タップ／ボタンどちらでも閉じる
+})();
+
 // ひみつの暗号：コード→報酬の対応表（将来コードを追加しやすい形）。同じ暗号は1回のみ使用可（save.usedCodesに記録）
 const SECRET_CODES={
   'FLASH4':{type:'face',id:'normal',msg:'🎉 フラッシュをゲット！'},
@@ -678,9 +782,11 @@ function normalizeSecretCode(s){
       return;
     }
     save.usedCodes.push(code);
+    let gotFace=null;
     if(reward.type==='face'){
       save.secretFaces=save.secretFaces||{};
       save.secretFaces[reward.id]=true;
+      gotFace=FACES.find(x=>x.id===reward.id)||null;
       const m=document.getElementById('faceModal');
       if(m&&m.classList.contains('show')) renderFaceGrid();
     }else if(reward.type==='cucumber'){
@@ -688,8 +794,16 @@ function normalizeSecretCode(s){
       updateCukeText();
     }
     persist();
-    msg.textContent=reward.msg;
-    sfxItem();
+    if(gotFace){
+      // 顔ゲットは大きなポップアップ演出で見せる（入力画面は閉じる）
+      if(input.blur) input.blur();
+      close();
+      msg.textContent=reward.msg;
+      showFaceGetPopup(gotFace);
+    }else{
+      msg.textContent=reward.msg;
+      sfxItem();
+    }
   }
   function onInput(e){
     if(e&&e.isComposing) return; // IME変換中は確定後に処理する
@@ -757,7 +871,7 @@ function renderSelect(){
   // 進捗は通常ステージのみ（分母129固定、隠しステージのクリアは分子に含めない）
   const c=save.cleared.filter(n=>n>=1).length;
   document.getElementById('progressFill').style.width=(c/STAGES.length*100)+'%';
-  document.getElementById('progressText').textContent=`${c} / ${STAGES.length} クリア　★合計 ${totalStars()}　／　ステージ${save.unlocked}まで開放中`;
+  document.getElementById('progressText').textContent=`${c}ステージクリア　★合計 ${totalStars()}　／　ステージ${save.unlocked}まで開放中`;
   updateCukeText();
 }
 function showSelect(){
@@ -1137,13 +1251,13 @@ function physics(){
     const starsBefore=totalStars();
     if(starsNow>prevStars) save.stars[currentStage]=starsNow;
     const starsAfter=totalStars();
-    let cukeMsg='', faceMsg='';
+    let cukeMsg='';
     if(starsNow>=2&&Math.random()<0.2){
       if(!isTest()) save.cucumber=(save.cucumber||0)+1;
       cukeMsg='🥒 キュウリをゲットしました！';
     }
-    const nf=FACES.find(f=>!f.hidden&&f.need>starsBefore&&f.need<=starsAfter);
-    if(nf) faceMsg='🎉 新しい顔をゲット！「'+nf.name+'」';
+    // 星の節目を超えた分だけ新しい顔をゲット（複数同時なら全部ポップアップで順番に表示）
+    const newFaces=FACES.filter(f=>!f.hidden&&f.need>starsBefore&&f.need<=starsAfter);
     persist();
     setTimeout(()=>{
       document.getElementById('makeoutFlash').classList.remove('show');
@@ -1151,9 +1265,10 @@ function physics(){
         currentStage===STAGES.length ? `全${STAGES.length}ステージ制覇！おめでとう💕` : `ステージ${currentStage}クリア！ ${shots}ショットでくっつきました`;
       document.getElementById('starText').textContent=starStr(starsNow)+((prevStars>0&&starsNow>prevStars)?' 自己ベスト更新！':'');
       const it=document.getElementById('cukeGetText'); it.textContent=cukeMsg; it.style.display=cukeMsg?'':'none';
-      const ft=document.getElementById('faceGetText'); ft.textContent=faceMsg; ft.style.display=faceMsg?'':'none';
       document.getElementById('nextBtn').textContent= currentStage===STAGES.length ? '全クリア🎉' : (currentStage===-3 ? '選択へ ›' : '次へ ›');
       document.getElementById('clearOverlay').classList.add('show');
+      // クリア画面の上に顔ゲットポップアップを出す（閉じたらクリア画面に戻る）
+      newFaces.forEach(f=>showFaceGetPopup(f));
     },1600);
     }
   }
