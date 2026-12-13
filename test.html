@@ -359,7 +359,7 @@
       </div>
       <div class="face-get-name" id="faceGetName"></div>
       <p class="face-get-sub">ステージ選択の「そっちの顔」から選べるよ</p>
-      <button id="faceGetClose">やったー！</button>
+      <button id="faceGetClose">閉じる</button>
     </div>
   </div>
 </div>
@@ -772,7 +772,7 @@ function displayFaceGet(){
   if(nm) nm.textContent='「'+face.name+'」';
   const btn=document.getElementById('faceGetClose');
   if(btn){
-    btn.textContent=faceGetQueue.length>1?'つぎへ ›':'やったー！';
+    btn.textContent=faceGetQueue.length>1?'つぎへ ›':'閉じる';
     // 表示直後の誤タップで閉じないよう、0.5秒だけボタンを無効化する
     btn.disabled=true;
     setTimeout(()=>{ btn.disabled=false; },500);
