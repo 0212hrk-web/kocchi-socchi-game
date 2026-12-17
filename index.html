@@ -288,7 +288,7 @@
             <li>🔘<b>ボタン</b>（81〜）：触れると、同じ色・同じ文字の壁（ゲート）が開きます</li>
             <li>🏐<b>バウンド壁</b>（91〜）：緑の壁に当たると強く跳ね返ります。勢いをつけて進もう</li>
  <li>🧩<b>複合ステージ</b>（101〜119）：今までのギミック全部入り。連鎖の段取りを考えて打とう</li>
- <li>🧱<b>壊せる壁</b>（120〜）：勢いよくぶつかると壊れます。弱いと跳ね返されます。加速床やバウンド壁で速度を作ろう</li>
+ <li>🧱<b>壊せる壁</b>（120〜）：勢いよくぶつかると壊れます。弱いと跳ね返されます。加速床やバウンド壁で速くなって光っている間は、速度が少し落ちても一発で壊せます</li>
             <li>一部の難しいステージではキャラが少し小さくなり、コースが細かくなります</li>
             <li>🟣<b>小さい障害物</b>（丸・四角・三角）：当たるとはじかれてしまいます。避けて打とう</li>
             <li>🎁<b>ヘルプアイテム</b>：ステージを選ぶと出るポップアップで選べます。➕回数+1（残り回数が増える）、🧭反射ガイド（狙いの軌道が見える）、🔍ミニボディ（小さくなって隙間を通りやすくなる）。交換に必要な🥒キュウリは、➕回数+1が2個、🧭反射ガイドが3個、🔍ミニボディが1個です。難易度はアイテムなしで遊ぶときの目安です</li>
@@ -531,9 +531,9 @@ function sfxBreak(){
   tone(85,0.22,'triangle',0.25);
 }
 function doFail(msg){
-  if(simMode){ simHitSpike=true; failed=true; kocchi.vx=0; kocchi.vy=0; return; }
+  if(simMode){ simHitSpike=true; failed=true; kocchi.vx=0; kocchi.vy=0; boostOn=false; return; }
   if(failed||cleared) return;
-  failed=true; failReason='spike'; kocchi.vx=0; kocchi.vy=0; playSE(seFail);
+  failed=true; failReason='spike'; kocchi.vx=0; kocchi.vy=0; boostOn=false; playSE(seFail);
   document.getElementById('failText').textContent=msg;
   setTimeout(()=>document.getElementById('failOverlay').classList.add('show'),350);
 }
@@ -944,6 +944,8 @@ const W=400,H=640; let R=24; let charScale=1;
 const SHOT_COEF=0.122; // 引っ張り長さ→初速（最大初速15.86）
 const FRICTION=0.984; // 1フレームごとの減衰
 const STOP_SPEED=0.35; // これ未満で停止（這う時間を切る）
+const BOOST_MIN_SPEED=4; // ブースト状態を保てる最低速度（これ未満に落ちたら解除）
+let boostOn=false; // 加速床／バウンド壁で実際に速くなった状態。この間は速度10未満でも壊せる壁を一発で壊せる
 let currentStage=1, shots=0, cleared=false, failed=false, failTimer=null, shotLimit=3;
 let kocchi={x:200,y:520,vx:0,vy:0};
 let socchi={x:200,y:130};
@@ -1015,7 +1017,7 @@ function startStage(num){
     ? st.warps.map(w=>({ar:w.a[0],ax:w.a[1],ay:w.a[2],br:w.b[0],bx:w.b[1],by:w.b[2],label:w.label}))
     : (st.wps||[]).map(w=>({ar:0,ax:w[0],ay:w[1],br:0,bx:w[2],by:w[3]}));
   stageStartMs=performance.now();
-  insideKeys=new Set(); warpReadyAt=0; warpArmed=true;
+  insideKeys=new Set(); warpReadyAt=0; warpArmed=true; boostOn=false;
   shots=0; cleared=false; failed=false; shotLimit=(st.limit||3)+(stageItems.plus?1:0); if(failTimer){clearTimeout(failTimer); failTimer=null;} particles=[];
   itemGuide=stageItems.guide; itemMini=stageItems.mini; failReason='shots';
   if(itemMini) R=Math.round(24*charScale*0.75);
@@ -1081,6 +1083,7 @@ function hitRect(w,rest){
   }
   const dot=kocchi.vx*ox+kocchi.vy*oy;
   if(dot<0){
+    const spdBefore=Math.hypot(kocchi.vx,kocchi.vy);
     playBounceSE();
     if(rest<=1){ kocchi.vx-=2*dot*ox; kocchi.vy-=2*dot*oy; kocchi.vx*=rest; kocchi.vy*=rest; }
     else {
@@ -1090,6 +1093,8 @@ function hitRect(w,rest){
       kocchi.vy=oy*(-dot*rest)+ty*vt*0.98;
       const sp=Math.hypot(kocchi.vx,kocchi.vy);
       if(sp>24){ kocchi.vx*=24/sp; kocchi.vy*=24/sp; }
+      // バウンド壁で実際に速くなったらブースト状態（壊せる壁を一発で壊せる）
+      if(Math.hypot(kocchi.vx,kocchi.vy)>spdBefore+0.01) boostOn=true;
     }
   }
   return true;
@@ -1116,6 +1121,7 @@ function physics(){
   // ベルト上では停止判定で速度を消さない（ベルトの加速が停止しきい値に潰されるため）
   const onBelt=gConvs.some(c=>kocchi.x>c.x&&kocchi.x<c.x+c.w&&kocchi.y>c.y&&kocchi.y<c.y+c.h);
   if(!onBelt && Math.hypot(kocchi.vx,kocchi.vy)<STOP_SPEED){ kocchi.vx=0; kocchi.vy=0; }
+  if(boostOn && Math.hypot(kocchi.vx,kocchi.vy)<BOOST_MIN_SPEED) boostOn=false; // 勢いが落ちたらブースト解除
   // 外壁
   if(kocchi.x<R){kocchi.x=R;if(kocchi.vx<0) playBounceSE();kocchi.vx=Math.abs(kocchi.vx)*0.92;}
   if(kocchi.x>W-R){kocchi.x=W-R;if(kocchi.vx>0) playBounceSE();kocchi.vx=-Math.abs(kocchi.vx)*0.92;}
@@ -1241,7 +1247,7 @@ function physics(){
   for(const d of gDoors){ for(const p of doorPanels(d,tNow)){ if(p.w>0.5&&p.h>0.5) hitRect(p,0.92); } }
   // バウンド壁：強く跳ね返る
   for(const b of gBounces){ hitRect(b, b.pow||1.4); }
-  // 壊せる壁：速度10以上で突進すると壊れる（速度は0.6倍に落ちる）。速度不足なら通常壁として跳ね返る
+  // 壊せる壁：速度10以上、またはブースト中（加速床／バウンドで速くなり速度4以上を保持）なら一発で壊れる（速度は0.6倍に落ちる）。それ以外は通常壁として跳ね返る
   for(const b of gBreaks){
     if(b.broken) continue;
     const spd=Math.hypot(kocchi.vx,kocchi.vy);
@@ -1249,7 +1255,7 @@ function physics(){
     const ny=Math.max(b.y,Math.min(kocchi.y,b.y+b.h));
     const dx=kocchi.x-nx, dy=kocchi.y-ny, d2=dx*dx+dy*dy;
     let broke=false;
-    if(d2<R*R && spd>=10){
+    if(d2<R*R && (spd>=10 || (boostOn && spd>=BOOST_MIN_SPEED))){
       let ox=0, oy=0;
       if(d2>0.0001){ const dd=Math.sqrt(d2); ox=dx/dd; oy=dy/dd; }
       if(d2<=0.0001 || kocchi.vx*ox+kocchi.vy*oy<0){
@@ -1294,6 +1300,7 @@ function physics(){
         const spd=Math.hypot(kocchi.vx,kocchi.vy);
         const ns=Math.min(spd*1.9+2.5, 23);
         kocchi.vx=kocchi.vx/spd*ns; kocchi.vy=kocchi.vy/spd*ns;
+        if(ns>spd) boostOn=true; // 加速床で実際に速くなったらブースト状態
         playAccelSE();
         for(let j=0;j<8;j++) particles.push({x:pt[0],y:pt[1],vx:(Math.random()-0.5)*3,vy:-Math.random()*2-1,life:1,s:8+Math.random()*8});
       }
@@ -1311,7 +1318,7 @@ function physics(){
     if(Math.abs(kocchi.x-pt[0])<42 && Math.abs(kocchi.y-pt[1])<32){
       curKeys.add(key);
       if(!insideKeys.has(key) && isMoving()){
-        kocchi.vx*=0.32; kocchi.vy*=0.32; sfxDecel();
+        kocchi.vx*=0.32; kocchi.vy*=0.32; boostOn=false; sfxDecel(); // 減速床でブースト解除
       }
     }
   });
@@ -1346,7 +1353,7 @@ function physics(){
   const dist=Math.hypot(kocchi.x-socchi.x,kocchi.y-socchi.y);
   if(currentRoom===targetRoom&&dist<R*2-2){
     cleared=true;
-    kocchi.vx=0;kocchi.vy=0;
+    kocchi.vx=0;kocchi.vy=0; boostOn=false;
     if(simMode){ simHitTarget=true; }
     else {
     // くっつく位置に寄せる
@@ -1426,10 +1433,10 @@ function simulateGuide(ang,power){
     roomState:JSON.parse(JSON.stringify(roomState)),
     inside:[...insideKeys],
     warpReadyAt, warpArmed,
-    particles, soundOn, failTimer
+    particles, soundOn, failTimer, boost:boostOn
   };
   simMode=true; simHitTarget=false; simHitSpike=false; simClock=0;
-  soundOn=false; particles=[];
+  soundOn=false; particles=[]; boostOn=false; // 予測ショットは未ブーストから（実ショットと同じ）
   cleared=false; failed=false;
   kocchi.vx=Math.cos(ang)*power; kocchi.vy=Math.sin(ang)*power;
   const pts=[{x:kocchi.x,y:kocchi.y,room:currentRoom}];
@@ -1448,7 +1455,7 @@ function simulateGuide(ang,power){
   roomState=saved.roomState; currentRoom=saved.room; loadRoom(currentRoom);
   insideKeys=new Set(saved.inside);
   warpReadyAt=saved.warpReadyAt; warpArmed=saved.warpArmed;
-  particles=saved.particles; soundOn=saved.soundOn; failTimer=saved.failTimer;
+  particles=saved.particles; soundOn=saved.soundOn; failTimer=saved.failTimer; boostOn=saved.boost;
   simMode=false; simClock=0;
   return {pts,end};
 }
@@ -1712,7 +1719,7 @@ function draw(){
     ctx.beginPath(); ctx.moveTo(cx0-4,cy0+2); ctx.lineTo(cx0-9,cy0+7); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(cx0+3,cy0-3); ctx.lineTo(cx0+9,cy0-7); ctx.stroke();
     ctx.restore();
-    ctx.strokeStyle='#8a4b16'; ctx.lineWidth=2;
+    ctx.strokeStyle=boostOn?'#ffb703':'#8a4b16'; ctx.lineWidth=boostOn?3.5:2;
     ctx.beginPath(); ctx.roundRect(b.x,b.y,b.w,b.h,4); ctx.stroke();
   }
   // 開閉壁（スチールブルーのパネル＋スライド矢印）
@@ -1757,6 +1764,21 @@ function draw(){
     drawHeart(socchi.x-34,socchi.y-42,13,0.9);
     drawHeart(socchi.x+35,socchi.y-36,10,0.7);
     drawStick(socchi.x,socchi.y,'#3a86ff','こっち',kocchiImg);
+  }
+  if(boostOn && Math.hypot(kocchi.vx,kocchi.vy)>=BOOST_MIN_SPEED){
+    // ブースト中：金色の光＋軌跡で「壊せる壁を一発で壊せる」状態を見せる
+    ctx.save();
+    for(let i=1;i<=3;i++){
+      ctx.globalAlpha=0.18-0.045*i; ctx.fillStyle='#ffb703';
+      ctx.beginPath(); ctx.arc(kocchi.x-kocchi.vx*i*1.6,kocchi.y-kocchi.vy*i*1.6,R*(1-0.16*i),0,Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+    const pulse=1+Math.sin(performance.now()/90)*0.08;
+    ctx.strokeStyle='rgba(255,150,0,0.9)'; ctx.lineWidth=4;
+    ctx.beginPath(); ctx.arc(kocchi.x,kocchi.y,(R+7)*pulse,0,Math.PI*2); ctx.stroke();
+    ctx.strokeStyle='rgba(255,214,64,0.65)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(kocchi.x,kocchi.y,(R+13)*pulse,0,Math.PI*2); ctx.stroke();
+    ctx.restore();
   }
   drawStick(kocchi.x,kocchi.y,'#ff5a8a','そっち',socchiImg,itemMini?0.75:1);
 
@@ -1881,6 +1903,7 @@ canvas.addEventListener('pointerup',e=>{
   if(len>14){
     const power=Math.min(len,130)*SHOT_COEF;
     const ang=Math.atan2(-dy,-dx); // 逆方向に飛ばす
+    boostOn=false; // 次のショットではブースト解除
     kocchi.vx=Math.cos(ang)*power;
     kocchi.vy=Math.sin(ang)*power;
     shots++;
