@@ -383,9 +383,10 @@ const STAGES=[{"sub":"まっすぐくっつけよう","k":[200,520],"s":[200,195
 // ========== 隠しステージ（0、-1、-2、-3） ==========
 // 星合計300以上で、ステージ選択を一番上（ステージ1の上）で10回連続オーバースクロールすると
 // ステージ0が出現。クリアするごとに-1、-2、-3が出現する。
-// 構図は仮配置。ユーザーの構図が届いたらこの配列の中身を差し替える（形式は通常ステージと同じ）。
+// ステージ0はユーザーの手描き構成図に基づく2画面構成（rooms＋warpsでワープ画面切り替え）。
+// -1〜-3は仮配置。構図が届いたら差し替える（形式は通常ステージと同じ）。
 const HIDDEN_STAGES=[
-  {"sub":"隠しステージ0","k":[200,540],"s":[200,110],"walls":[{"x":0,"y":330,"w":260,"h":16},{"x":140,"y":190,"w":260,"h":16}],"limit":5,"df":10},
+  {"sub":"隠しステージ0・ワープの向こう側","k":[80,560],"s":[325,505],"limit":11,"df":10,"rooms":[{"walls":[{"x":0,"y":470,"w":300,"h":56},{"x":0,"y":285,"w":250,"h":48}],"sp":[{"x":0,"y":271,"w":250,"h":14},{"x":0,"y":0,"w":240,"h":14}],"d":[[235,375]],"cv":[{"x":322,"y":150,"w":78,"h":490,"dx":0,"dy":-1,"sp":2.8}],"obs":[{"t":"s","x":257,"y":127,"w":26,"h":26}]},{"walls":[{"x":0,"y":170,"w":260,"h":16,"g":0},{"x":260,"y":170,"w":140,"h":16}],"dw":[{"x1":0,"y1":640,"x2":400,"y2":32,"w":16}],"dsp":[{"x1":0,"y1":640,"x2":388,"y2":50}],"btn":[{"x":300,"y":65,"g":0}],"bw":[{"x":318,"y":300,"w":64,"h":18},{"x":380,"y":500,"w":14,"h":125}],"brk":[{"x":260,"y":430,"w":16,"h":145},{"x":260,"y":430,"w":140,"h":16}],"a":[[190,560]],"obs":[{"t":"s","x":108,"y":288,"w":24,"h":24},{"t":"t","x":115,"y":415,"r":15}]}],"warps":[{"a":[0,85,375],"b":[1,70,85],"label":"1"},{"a":[1,60,290],"b":[1,350,215],"label":"2"}]},
   {"sub":"隠しステージ-1","k":[200,550],"s":[200,100],"walls":[{"x":70,"y":440,"w":260,"h":16},{"x":70,"y":305,"w":260,"h":16},{"x":70,"y":170,"w":260,"h":16}],"limit":5,"df":11},
   {"sub":"隠しステージ-2","k":[70,560],"s":[330,90],"walls":[{"x":0,"y":420,"w":280,"h":16},{"x":120,"y":270,"w":280,"h":16},{"x":0,"y":130,"w":280,"h":16}],"obs":[{"t":"c","x":335,"y":345,"r":13},{"t":"c","x":65,"y":200,"r":13}],"limit":6,"df":12},
   {"sub":"隠しステージ-3","k":[200,565],"s":[200,85],"walls":[{"x":0,"y":460,"w":290,"h":16},{"x":110,"y":340,"w":290,"h":16},{"x":0,"y":220,"w":290,"h":16},{"x":110,"y":110,"w":290,"h":16}],"obs":[{"t":"t","x":200,"y":400,"r":15},{"t":"c","x":200,"y":280,"r":13},{"t":"t","x":200,"y":165,"r":15}],"limit":8,"df":12},
@@ -949,6 +950,9 @@ let socchi={x:200,y:130};
 let walls=[];
 let gAccel=[], gDecel=[], gWarps=[], gSpikes=[], gRots=[], gConvs=[], gObs=[];
 let gDoors=[], gBtns=[], gBounces=[], gBreaks=[], gateState={}, stageStartMs=0;
+let gDiag=[], gDiagSpikes=[]; // 斜め壁・斜めトゲ
+// 複数画面（部屋）対応：roomsを持つステージはワープで画面が切り替わる。通常ステージは1部屋として扱う。
+let stageRooms=null, currentRoom=0, targetRoom=0, roomState=[], roomFadeUntil=0;
 let insideKeys=new Set(), warpReadyAt=0, warpArmed=true;
 // 反射ガイド用シミュレーション（実物理を仮想時間で回す）
 let simMode=false, simHitTarget=false, simHitSpike=false, simClock=0;
@@ -966,23 +970,50 @@ function fitCanvas(){
 }
 window.addEventListener('resize',fitCanvas);
 
+// 部屋（画面）のギミックをグローバルへ読み込む。ボタン・壊せる壁・ゲート・回転壁の状態は部屋ごとに保持する。
+function loadRoom(idx){
+  const room=stageRooms[idx];
+  walls=room.walls||[];
+  gAccel=room.a||[]; gDecel=room.d||[]; gSpikes=room.sp||[];
+  gRots=(room.rw||[]).map((r,i)=>({cx:r.cx,cy:r.cy,len:r.len,sp:r.sp,ang:(roomState[idx].rots&&roomState[idx].rots[i]!==undefined)?roomState[idx].rots[i]:i*0.9}));
+  gConvs=room.cv||[];
+  gObs=room.obs||[];
+  gDoors=room.sd||[];
+  gBtns=(room.btn||[]).map((b,i)=>({x:b.x,y:b.y,g:b.g,pressed:!!roomState[idx].pressed[i]}));
+  gBounces=room.bw||[];
+  gBreaks=(room.brk||[]).map((b,i)=>({x:b.x,y:b.y,w:b.w,h:b.h,broken:!!roomState[idx].broken[i]}));
+  gDiag=room.dw||[]; gDiagSpikes=room.dsp||[];
+  gateState=roomState[idx].gate;
+}
+function syncRoomState(){
+  if(!stageRooms) return;
+  roomState[currentRoom].pressed=gBtns.map(b=>b.pressed);
+  roomState[currentRoom].broken=gBreaks.map(b=>b.broken);
+  roomState[currentRoom].rots=gRots.map(r=>r.ang);
+  roomState[currentRoom].gate=gateState;
+}
+function switchRoom(idx){
+  syncRoomState();
+  currentRoom=idx;
+  loadRoom(idx);
+  insideKeys=new Set(); // 画面が変わったらパネル判定をリセット
+  if(!simMode) roomFadeUntil=performance.now()+280; // 切り替えが分かる短いフェード
+}
 function startStage(num){
   currentStage=num;
   const st=stageData(num);
   charScale = st.sc||1; R = Math.round(24*charScale);
   kocchi={x:st.k[0],y:st.k[1],vx:0,vy:0};
   socchi={x:st.s[0],y:st.s[1]};
-  walls=st.walls;
-  gAccel=st.a||[]; gDecel=st.d||[]; gSpikes=st.sp||[];
-  gWarps=(st.wps||[]).map(w=>({ax:w[0],ay:w[1],bx:w[2],by:w[3]}));
-  gRots=(st.rw||[]).map((r,i)=>({cx:r.cx,cy:r.cy,len:r.len,sp:r.sp,ang:i*0.9}));
-  gConvs=st.cv||[];
-  gObs=st.obs||[];
-  gDoors=st.sd||[];
-  gBtns=(st.btn||[]).map(b=>({x:b.x,y:b.y,g:b.g,pressed:false}));
-  gBounces=st.bw||[];
-  gBreaks=(st.brk||[]).map(b=>({x:b.x,y:b.y,w:b.w,h:b.h,broken:false}));
-  gateState={};
+  stageRooms=st.rooms||[st];
+  targetRoom=(st.sRoom!==undefined)?st.sRoom:stageRooms.length-1;
+  roomState=stageRooms.map(()=>({pressed:[],broken:[],gate:{},rots:null}));
+  currentRoom=0; roomFadeUntil=0;
+  loadRoom(0);
+  // ワープ：通常ステージはwps（同一画面内）、複数画面ステージはwarps（部屋番号付き）
+  gWarps=st.warps
+    ? st.warps.map(w=>({ar:w.a[0],ax:w.a[1],ay:w.a[2],br:w.b[0],bx:w.b[1],by:w.b[2],label:w.label}))
+    : (st.wps||[]).map(w=>({ar:0,ax:w[0],ay:w[1],br:0,bx:w[2],by:w[3]}));
   stageStartMs=performance.now();
   insideKeys=new Set(); warpReadyAt=0; warpArmed=true;
   shots=0; cleared=false; failed=false; shotLimit=(st.limit||3)+(stageItems.plus?1:0); if(failTimer){clearTimeout(failTimer); failTimer=null;} particles=[];
@@ -1108,6 +1139,22 @@ function physics(){
     }
   }
 
+  // 斜め壁（線分カプセル）：衝突・反射
+  for(const dw of gDiag){
+    const ex=dw.x2-dw.x1, ey=dw.y2-dw.y1, L2=ex*ex+ey*ey;
+    let tt=((kocchi.x-dw.x1)*ex+(kocchi.y-dw.y1)*ey)/L2; tt=Math.max(0,Math.min(1,tt));
+    const nx=dw.x1+ex*tt, ny=dw.y1+ey*tt;
+    const dx=kocchi.x-nx, dy=kocchi.y-ny, dd=Math.hypot(dx,dy), need=R+(dw.w||16)/2;
+    if(dd<need){
+      let ox,oy;
+      if(dd>0.001){ ox=dx/dd; oy=dy/dd; }
+      else { const L=Math.sqrt(L2)||1; ox=ey/L; oy=-ex/L; }
+      kocchi.x=nx+ox*need; kocchi.y=ny+oy*need;
+      const dot=kocchi.vx*ox+kocchi.vy*oy;
+      if(dot<0){ playBounceSE(); kocchi.vx-=2*dot*ox; kocchi.vy-=2*dot*oy; kocchi.vx*=0.92; kocchi.vy*=0.92; }
+    }
+  }
+
   // 小さい障害物（丸・四角・三角）：当たるとはじかれる
   for(const o of gObs){
     if(o.t==='c'){
@@ -1227,6 +1274,15 @@ function physics(){
     const ny=Math.max(s.y,Math.min(kocchi.y,s.y+s.h));
     if(Math.hypot(kocchi.x-nx,kocchi.y-ny)<R-4){ sfxSpike(); doFail('トゲに当たっちゃった！トゲは避けて進もう'); return; }
   }
+  // 斜めトゲ：斜め壁の上側（法線方向）に触れたらアウト
+  for(const ds of gDiagSpikes){
+    const ex=ds.x2-ds.x1, ey=ds.y2-ds.y1, L=Math.hypot(ex,ey)||1;
+    const nx=ey/L, ny=-ex/L; // 上側を向く法線（左下→右上の線分では左上向き）
+    let tt=((kocchi.x-ds.x1)*ex+(kocchi.y-ds.y1)*ey)/(L*L); tt=Math.max(0,Math.min(1,tt));
+    const px=ds.x1+ex*tt, py=ds.y1+ey*tt;
+    const side=(kocchi.x-px)*nx+(kocchi.y-py)*ny;
+    if(side>0 && Math.hypot(kocchi.x-px,kocchi.y-py)<R+10){ sfxSpike(); doFail('トゲに当たっちゃった！トゲは避けて進もう'); return; }
+  }
   // パネル（加速・減速・ワープ）：入った瞬間だけ発動
   const nowMs=physNow();
   const curKeys=new Set();
@@ -1259,21 +1315,24 @@ function physics(){
       }
     }
   });
-  // 全ワープから離れたら再びワープ可能に
+  // 全ワープから離れたら再びワープ可能に（現在の画面にある出口だけを見る）
   if(!warpArmed){
     let away=true;
     for(const w of gWarps){
-      if(Math.hypot(kocchi.x-w.ax,kocchi.y-w.ay)<46||Math.hypot(kocchi.x-w.bx,kocchi.y-w.by)<46){ away=false; break; }
+      if(w.ar===currentRoom&&Math.hypot(kocchi.x-w.ax,kocchi.y-w.ay)<46){ away=false; break; }
+      if(w.br===currentRoom&&Math.hypot(kocchi.x-w.bx,kocchi.y-w.by)<46){ away=false; break; }
     }
     if(away) warpArmed=true;
   }
+  let roomSwitched=false;
   if(nowMs>=warpReadyAt && warpArmed){
     for(const w of gWarps){
-      let tx=null, ty=null;
-      if(Math.hypot(kocchi.x-w.ax,kocchi.y-w.ay)<28){ tx=w.bx; ty=w.by; }
-      else if(Math.hypot(kocchi.x-w.bx,kocchi.y-w.by)<28){ tx=w.ax; ty=w.ay; }
+      let tx=null, ty=null, tr=null;
+      if(w.ar===currentRoom&&Math.hypot(kocchi.x-w.ax,kocchi.y-w.ay)<28){ tx=w.bx; ty=w.by; tr=w.br; }
+      else if(w.br===currentRoom&&Math.hypot(kocchi.x-w.bx,kocchi.y-w.by)<28){ tx=w.ax; ty=w.ay; tr=w.ar; }
       if(tx!==null){
         const spd=Math.hypot(kocchi.vx,kocchi.vy);
+        if(tr!==currentRoom){ switchRoom(tr); roomSwitched=true; }
         kocchi.x=tx; kocchi.y=ty;
         if(spd>0.2){ kocchi.x+=kocchi.vx/spd*36; kocchi.y+=kocchi.vy/spd*36; }
         warpReadyAt=nowMs+600; warpArmed=false; sfxWarp();
@@ -1282,10 +1341,10 @@ function physics(){
       }
     }
   }
-  insideKeys=curKeys;
-  // そっちとの接触
+  insideKeys=roomSwitched?new Set():curKeys;
+  // そっちとの接触（複数画面ステージでは、こっちがいる画面でのみ判定）
   const dist=Math.hypot(kocchi.x-socchi.x,kocchi.y-socchi.y);
-  if(dist<R*2-2){
+  if(currentRoom===targetRoom&&dist<R*2-2){
     cleared=true;
     kocchi.vx=0;kocchi.vy=0;
     if(simMode){ simHitTarget=true; }
@@ -1360,34 +1419,35 @@ function skipMove(){
 
 // 反射ガイド：実物理をそのままシミュレーションして軌道を予測する
 function simulateGuide(ang,power){
+  syncRoomState();
   const saved={
     k:{...kocchi}, shots, cleared, failed, failReason,
-    pressed:gBtns.map(b=>b.pressed), gate:{...gateState},
-    rots:gRots.map(r=>r.ang), inside:[...insideKeys],
-    warpReadyAt, warpArmed, brk:gBreaks.map(b=>b.broken),
+    room:currentRoom,
+    roomState:JSON.parse(JSON.stringify(roomState)),
+    inside:[...insideKeys],
+    warpReadyAt, warpArmed,
     particles, soundOn, failTimer
   };
   simMode=true; simHitTarget=false; simHitSpike=false; simClock=0;
   soundOn=false; particles=[];
   cleared=false; failed=false;
   kocchi.vx=Math.cos(ang)*power; kocchi.vy=Math.sin(ang)*power;
-  const pts=[{x:kocchi.x,y:kocchi.y}];
+  const pts=[{x:kocchi.x,y:kocchi.y,room:currentRoom}];
   let stillFrames=0;
   for(let i=0;i<600;i++){
     simClock+=1000/60;
     physics();
-    if(i%3===0) pts.push({x:kocchi.x,y:kocchi.y});
+    if(i%3===0) pts.push({x:kocchi.x,y:kocchi.y,room:currentRoom});
     if(simHitTarget||simHitSpike) break;
     const inBelt=gConvs.some(c=>kocchi.x>c.x&&kocchi.x<c.x+c.w&&kocchi.y>c.y&&kocchi.y<c.y+c.h);
     if(!isMoving()&&!inBelt){ stillFrames++; if(stillFrames>=2) break; } else stillFrames=0;
   }
-  pts.push({x:kocchi.x,y:kocchi.y});
-  const end={x:kocchi.x,y:kocchi.y,hitTarget:simHitTarget,hitSpike:simHitSpike};
+  pts.push({x:kocchi.x,y:kocchi.y,room:currentRoom});
+  const end={x:kocchi.x,y:kocchi.y,room:currentRoom,hitTarget:simHitTarget,hitSpike:simHitSpike};
   kocchi=saved.k; shots=saved.shots; cleared=saved.cleared; failed=saved.failed; failReason=saved.failReason;
-  gBtns.forEach((b,i)=>b.pressed=saved.pressed[i]); gateState=saved.gate;
-  gRots.forEach((r,i)=>r.ang=saved.rots[i]); insideKeys=new Set(saved.inside);
+  roomState=saved.roomState; currentRoom=saved.room; loadRoom(currentRoom);
+  insideKeys=new Set(saved.inside);
   warpReadyAt=saved.warpReadyAt; warpArmed=saved.warpArmed;
-  gBreaks.forEach((b,i)=>b.broken=saved.brk[i]);
   particles=saved.particles; soundOn=saved.soundOn; failTimer=saved.failTimer;
   simMode=false; simClock=0;
   return {pts,end};
@@ -1472,6 +1532,31 @@ function draw(){
     ctx.fillStyle='rgba(255,255,255,0.25)';
     ctx.beginPath(); ctx.roundRect(w.x,w.y,w.w,Math.min(6,w.h),7); ctx.fill();
   }
+  // 斜め壁
+  for(const dw of gDiag){
+    ctx.save(); ctx.lineCap='round';
+    ctx.strokeStyle='#c9184a'; ctx.lineWidth=dw.w||16;
+    ctx.beginPath(); ctx.moveTo(dw.x1,dw.y1); ctx.lineTo(dw.x2,dw.y2); ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,0.25)'; ctx.lineWidth=5;
+    ctx.beginPath(); ctx.moveTo(dw.x1,dw.y1-4); ctx.lineTo(dw.x2,dw.y2-4); ctx.stroke();
+    ctx.restore();
+  }
+  // 斜めトゲ（斜め壁の上側に三角を並べる）
+  for(const ds of gDiagSpikes){
+    const ex=ds.x2-ds.x1, ey=ds.y2-ds.y1, L=Math.hypot(ex,ey)||1;
+    const ux=ex/L, uy=ey/L, nx=ey/L, ny=-ex/L;
+    ctx.fillStyle='#e9ecef'; ctx.strokeStyle='#343a40'; ctx.lineWidth=1.5;
+    const n=Math.floor(L/16);
+    for(let i=0;i<n;i++){
+      const d0=(i+0.5)*(L/n);
+      const bx=ds.x1+ux*d0+nx*6, by=ds.y1+uy*d0+ny*6;
+      ctx.beginPath();
+      ctx.moveTo(bx-ux*7,by-uy*7);
+      ctx.lineTo(bx+nx*15,by+ny*15);
+      ctx.lineTo(bx+ux*7,by+uy*7);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  }
   // そっちのオーラ
   // 小さい障害物（丸・四角・三角）
   for(const o of gObs){
@@ -1549,7 +1634,7 @@ function draw(){
   const WARP_COLORS=['#8338ec','#06d6a0','#ff006e','#4361ee','#fb8500'];
   gWarps.forEach((w,wi)=>{
     const col=WARP_COLORS[wi%WARP_COLORS.length];
-    [[w.ax,w.ay],[w.bx,w.by]].forEach(pt=>{
+    [[w.ax,w.ay,w.ar],[w.bx,w.by,w.br]].filter(pt=>pt[2]===currentRoom).forEach(pt=>{
       ctx.save(); ctx.translate(pt[0],pt[1]);
       ctx.globalAlpha=0.22; ctx.fillStyle=col;
       ctx.beginPath(); ctx.arc(0,0,27,0,Math.PI*2); ctx.fill();
@@ -1560,7 +1645,7 @@ function draw(){
       ctx.fillStyle=col;
       ctx.beginPath(); ctx.arc(19,-19,9,0,Math.PI*2); ctx.fill();
       ctx.fillStyle='#fff'; ctx.font='bold 11px sans-serif';
-      ctx.fillText(String.fromCharCode(65+wi),19,-18);
+      ctx.fillText(w.label||String.fromCharCode(65+wi),19,-18);
       ctx.restore();
     });
   });
@@ -1668,10 +1753,11 @@ function draw(){
     ctx.fillText(String.fromCharCode(65+b.g),0,b.pressed?2:-1);
     ctx.restore();
   }
-  drawHeart(socchi.x-34,socchi.y-42,13,0.9);
-  drawHeart(socchi.x+35,socchi.y-36,10,0.7);
-
-  drawStick(socchi.x,socchi.y,'#3a86ff','こっち',kocchiImg);
+  if(currentRoom===targetRoom){
+    drawHeart(socchi.x-34,socchi.y-42,13,0.9);
+    drawHeart(socchi.x+35,socchi.y-36,10,0.7);
+    drawStick(socchi.x,socchi.y,'#3a86ff','こっち',kocchiImg);
+  }
   drawStick(kocchi.x,kocchi.y,'#ff5a8a','そっち',socchiImg,itemMini?0.75:1);
 
   // ドラッグ矢印
@@ -1695,9 +1781,30 @@ function draw(){
         const g=simulateGuide(ang,cl*SHOT_COEF);
         ctx.strokeStyle='rgba(58,134,255,0.8)'; ctx.lineWidth=3; ctx.lineCap='round';
         ctx.setLineDash([2,7]);
-        ctx.beginPath(); g.pts.forEach((p,i)=> i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.stroke();
+        // 画面が切り替わった先の軌道は今の画面に描かない（誤った軌道を見せない）
+        ctx.beginPath();
+        let pen=false;
+        for(const p of g.pts){
+          if(p.room!==currentRoom){ pen=false; continue; }
+          if(pen) ctx.lineTo(p.x,p.y); else { ctx.moveTo(p.x,p.y); pen=true; }
+        }
+        ctx.stroke();
         ctx.setLineDash([]);
-        if(g.end.hitTarget){
+        if(g.end.room!==currentRoom){
+          // 画面の向こうで終わる予測：ワープ入口の最後の点に印を出す
+          const lp=[...g.pts].reverse().find(p=>p.room===currentRoom);
+          if(lp){
+            if(g.end.hitTarget) drawHeart(lp.x,lp.y-R-16,15,0.95);
+            else if(g.end.hitSpike){
+              ctx.strokeStyle='#e63946'; ctx.lineWidth=4; ctx.lineCap='round';
+              const s=11;
+              ctx.beginPath(); ctx.moveTo(lp.x-s,lp.y-s); ctx.lineTo(lp.x+s,lp.y+s); ctx.moveTo(lp.x+s,lp.y-s); ctx.lineTo(lp.x-s,lp.y+s); ctx.stroke();
+            } else {
+              ctx.fillStyle='rgba(58,134,255,0.65)';
+              ctx.beginPath(); ctx.arc(lp.x,lp.y,5,0,Math.PI*2); ctx.fill();
+            }
+          }
+        } else if(g.end.hitTarget){
           ctx.strokeStyle='#ff5a8a'; ctx.lineWidth=3;
           ctx.beginPath(); ctx.arc(g.end.x,g.end.y,R+6,0,Math.PI*2); ctx.stroke();
           drawHeart(g.end.x,g.end.y-R-16,15,0.95);
@@ -1728,6 +1835,17 @@ function draw(){
   }
   if(cleared){
     drawHeart((kocchi.x+socchi.x)/2,(kocchi.y+socchi.y)/2-34,22,0.95);
+  }
+  // 複数画面ステージ：今どちらの画面かを表示＋切り替え直後の短いフェード
+  if(stageRooms&&stageRooms.length>1){
+    ctx.fillStyle='rgba(120,20,60,0.75)'; ctx.font='bold 13px sans-serif';
+    ctx.textAlign='left'; ctx.textBaseline='top';
+    ctx.fillText('画面 '+(currentRoom+1)+' / '+stageRooms.length,12,10);
+    const fadeLeft=roomFadeUntil-performance.now();
+    if(fadeLeft>0){
+      ctx.fillStyle='rgba(255,240,246,'+(0.55*fadeLeft/280)+')';
+      ctx.fillRect(0,0,W,H);
+    }
   }
 }
 
