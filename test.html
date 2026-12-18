@@ -2058,5 +2058,56 @@ stageScrollEl.addEventListener('wheel',e=>{
 applyFace();
 renderSelect();
 </script>
+<script>
+// ===== Service Worker登録（ウェブアプリでも修正が反映されるように） =====
+// HTML自体はService Workerがネットワーク優先で取りに行くため、
+// オンラインで開き直せば常に最新版になる。ここでは加えて、
+// 新しい版を検知したら起動直後（操作前）か画面復帰時に1回だけ
+// リロードして反映する。プレイ中に突然リロードはしない。
+if('serviceWorker' in navigator){
+  const hadController=!!navigator.serviceWorker.controller;
+  let userInteracted=false;
+  let updatePending=false;
+  let reloading=false;
+  addEventListener('pointerdown',()=>{ userInteracted=true; },{once:true,capture:true});
+  addEventListener('keydown',()=>{ userInteracted=true; },{once:true,capture:true});
+  function reloadOnceForUpdate(){
+    if(reloading) return;
+    // 無限リロード防止：直近30秒以内に更新リロードしていたらしない
+    try{
+      const last=Number(sessionStorage.getItem('kocchiSwReloadAt')||0);
+      if(Date.now()-last<30000) return;
+      sessionStorage.setItem('kocchiSwReloadAt',String(Date.now()));
+    }catch(e){}
+    reloading=true;
+    location.reload();
+  }
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    // 初回インストール時の制御開始ではリロードしない
+    if(!hadController) return;
+    if(!userInteracted && document.visibilityState==='visible'){
+      reloadOnceForUpdate(); // 起動直後ならその場で最新版に切り替える
+    }else{
+      updatePending=true; // プレイ中なら画面復帰時まで待つ
+    }
+  });
+  addEventListener('load',()=>{
+    navigator.serviceWorker.register('service-worker.js',{updateViaCache:'none'})
+      .then((reg)=>{
+        const checkUpdate=()=>{ reg.update().catch(()=>{}); };
+        // 画面復帰時・フォーカス復帰時に更新チェックし、
+        // 保留中の更新があればここで反映する
+        document.addEventListener('visibilitychange',()=>{
+          if(document.visibilityState!=='visible') return;
+          if(updatePending) reloadOnceForUpdate();
+          else checkUpdate();
+        });
+        addEventListener('focus',checkUpdate);
+        addEventListener('pageshow',(e)=>{ if(e.persisted) checkUpdate(); });
+      })
+      .catch(()=>{ /* 登録できなくてもゲームはそのまま遊べる */ });
+  });
+}
+</script>
 </body>
 </html>
