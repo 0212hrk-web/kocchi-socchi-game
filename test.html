@@ -167,6 +167,9 @@
   /* 隠しステージ（紫） */
   .heart-btn.hidden-stage svg{filter:drop-shadow(0 6px 12px rgba(112,72,232,.55))}
   .stage-label.hidden-label{color:#5f3dc4;border-color:#d0bfff;background:#f3f0ff}
+  /* 準備中ステージ（グレーのハート） */
+  .heart-btn.coming-soon svg{filter:grayscale(1) drop-shadow(0 6px 12px rgba(120,120,120,.45))}
+  .stage-label.coming-soon-label{color:#777;border-color:#ccc;background:#f2f2f2}
   /* ===== 新しい顔ゲット演出（集中線＋大きな顔＋紙吹雪） ===== */
   #faceGetPopup{position:absolute;inset:0;z-index:60;display:none;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(circle at 50% 40%,#fff7d6 0,#ffd6e3 52%,#ff8fab 100%)}
   #faceGetPopup.show{display:flex}
@@ -386,9 +389,14 @@ const STAGES=[{"sub":"まっすぐくっつけよう","k":[200,520],"s":[200,195
 // 星合計300以上で、ステージ選択を一番上（ステージ1の上）で10回連続オーバースクロールすると
 // ステージ0が出現。クリアするごとに-1、-2、-3が出現する。
 // ステージ0はユーザーの手描き構成図に基づく2画面構成（rooms＋warpsでワープ画面切り替え）。
-// ステージ-1は手描き構成図3枚に基づく3画面構成（向かい風 wind ギミック含む）。-2〜-3は仮配置。
+// ステージ-1は手描き構成図3枚に基づく3画面構成（向かい風 wind ギミック含む）。
+// ステージ-2も手描き構成図3枚に基づく3画面構成。-3は仮配置のまま「準備中」で、出現しても開始できない。
 const HIDDEN_STAGES=[{"sub":"隠しステージ0・ワープの向こう側","k":[80,560],"s":[325,520],"limit":10,"df":10,"rooms":[{"walls":[{"x":0,"y":470,"w":305,"h":56},{"x":0,"y":245,"w":235,"h":48}],"sp":[{"x":0,"y":231,"w":235,"h":14},{"x":0,"y":0,"w":300,"h":26}],"d":[[225,385]],"cv":[{"x":330,"y":100,"w":70,"h":540,"dx":0,"dy":-1,"sp":3.4}],"obs":[{"t":"s","x":255,"y":105,"w":26,"h":26}]},{"walls":[{"x":0,"y":170,"w":210,"h":16,"g":0},{"x":210,"y":170,"w":190,"h":16},{"x":260,"y":455,"w":140,"h":16}],"sd":[{"x":0,"y":138,"w":180,"h":16,"dir":"h","period":2400,"phase":0}],"dw":[{"x1":0,"y1":640,"x2":400,"y2":32,"w":16}],"dsp":[{"x1":0,"y1":640,"x2":388,"y2":50}],"btn":[{"x":318,"y":60,"g":0}],"bw":[{"x":310,"y":312,"w":76,"h":18},{"x":382,"y":470,"w":14,"h":170,"pow":1.55}],"brk":[{"x":260,"y":455,"w":16,"h":185}],"a":[[175,565]],"obs":[{"t":"s","x":112,"y":262,"w":24,"h":24},{"t":"t","x":135,"y":395,"r":15}]}],"warps":[{"a":[0,85,375],"b":[1,70,85],"label":"1"},{"a":[1,60,290],"b":[1,358,228],"label":"2"}]},{"sub":"隠しステージ-1・向かい風の回廊","k":[200,560],"s":[188,92],"limit":12,"df":11,"rooms":[{"sp":[{"x":0,"y":15,"w":14,"h":60},{"x":0,"y":215,"w":14,"h":60},{"x":0,"y":415,"w":14,"h":60},{"x":386,"y":75,"w":14,"h":60},{"x":386,"y":275,"w":14,"h":60},{"x":386,"y":475,"w":14,"h":60}],"rw":[{"cx":128,"cy":445,"len":140,"sp":0.014},{"cx":278,"cy":305,"len":140,"sp":-0.016},{"cx":128,"cy":165,"len":140,"sp":0.018}]},{"walls":[{"x":60,"y":195,"w":280,"h":16},{"x":60,"y":300,"w":280,"h":16},{"x":60,"y":375,"w":280,"h":16}],"d":[[230,248]],"cv":[{"x":60,"y":395,"w":340,"h":85,"dx":-1,"dy":0,"sp":6.8},{"x":0,"y":490,"w":400,"h":110,"dx":1,"dy":0,"sp":9.2}],"sp":[{"x":386,"y":460,"w":14,"h":180}],"obs":[{"t":"c","x":200,"y":150,"r":16}]},{"walls":[{"x":140,"y":0,"w":16,"h":190},{"x":140,"y":174,"w":111,"h":16},{"x":235,"y":0,"w":16,"h":104,"g":0},{"x":235,"y":196,"w":16,"h":234,"g":0},{"x":215,"y":430,"w":185,"h":16}],"wind":[{"x":0,"y":0,"w":140,"h":430,"ax":0,"ay":0.04},{"x":165,"y":330,"w":70,"h":240,"ax":0,"ay":0.04}],"btn":[{"x":70,"y":125,"g":0}],"a":[[330,110]],"d":[[168,480],[168,570]],"bw":[{"x":170,"y":600,"w":95,"h":16,"pow":1.5}],"rw":[{"cx":325,"cy":320,"len":120,"sp":0.026}],"sp":[{"x":0,"y":0,"w":140,"h":14},{"x":251,"y":104,"w":14,"h":92},{"x":290,"y":614,"w":110,"h":26},{"x":386,"y":446,"w":14,"h":168}]}],"warps":[{"a":[0,200,68],"b":[1,200,68],"label":"1"},{"a":[1,56,568],"b":[2,65,560],"label":"2"}]},{"sub":"隠しステージ-2・二重ドアの試練","k":[70,555],"s":[150,82],"limit":12,"df":12,"rooms":[{"walls":[{"x":0,"y":262,"w":128,"h":14},{"x":114,"y":140,"w":14,"h":136}],"sp":[{"x":0,"y":0,"w":400,"h":20}],"wind":[{"x":175,"y":0,"w":225,"h":310,"ax":0,"ay":0.07}],"a":[[345,370]],"bw":[{"x":150,"y":604,"w":180,"h":18,"pow":1.45}]},{"a":[[62,470],[62,385],[62,300]],"sp":[{"x":132,"y":260,"w":16,"h":380}],"brk":[{"x":148,"y":330,"w":252,"h":30},{"x":148,"y":375,"w":252,"h":30}],"rw":[{"cx":205,"cy":125,"len":150,"sp":0.02}],"bw":[{"x":250,"y":0,"w":150,"h":16,"pow":1.45}]},{"walls":[{"x":165,"y":300,"w":137,"h":16},{"x":302,"y":0,"w":16,"h":105},{"x":302,"y":105,"w":16,"h":85,"g":0},{"x":302,"y":190,"w":16,"h":110},{"x":130,"y":400,"w":160,"h":16}],"dw":[{"x1":14,"y1":0,"x2":190,"y2":302,"w":14},{"x1":14,"y1":640,"x2":130,"y2":400,"w":14},{"x1":130,"y1":400,"x2":60,"y2":640,"w":14},{"x1":290,"y1":400,"x2":350,"y2":555,"w":14}],"dsp":[{"x1":14,"y1":0,"x2":190,"y2":302},{"x1":14,"y1":640,"x2":130,"y2":400}],"sp":[{"x":0,"y":0,"w":14,"h":640}],"d":[[258,155]],"sd":[{"x":285,"y":392,"w":115,"h":16,"dir":"h","period":2200,"phase":0}],"rw":[{"cx":290,"cy":330,"len":110,"sp":0.024}],"btn":[{"x":200,"y":520,"g":0}]}],"warps":[{"a":[0,62,215],"b":[1,62,565],"label":"1"},{"a":[1,285,520],"b":[2,72,335],"label":"2"}]},{"sub":"隠しステージ-3","k":[200,565],"s":[200,85],"walls":[{"x":0,"y":460,"w":290,"h":16},{"x":110,"y":340,"w":290,"h":16},{"x":0,"y":220,"w":290,"h":16},{"x":110,"y":110,"w":290,"h":16}],"obs":[{"t":"t","x":200,"y":400,"r":15},{"t":"c","x":200,"y":280,"r":13},{"t":"t","x":200,"y":165,"r":15}],"limit":8,"df":12}];
 const HIDDEN_NUMS=[0,-1,-2,-3];
+// 準備中ステージ：出現してもプレイできない（テスト版・テスト版2でも同じ）。
+// 構図が決まったらここから外すだけで通常ステージに戻る。
+const COMING_SOON_STAGES=new Set([-3]);
+function isComingSoon(num){ return COMING_SOON_STAGES.has(num); }
 function stageData(num){ return num>=1 ? STAGES[num-1] : HIDDEN_STAGES[-num]; }
 // 隠しステージが一覧に表示されるか。未出現・未クリアの次ステージは一切表示しない。
 function hiddenVisible(num){
@@ -584,18 +592,25 @@ function openStagePopup(num){
 }
 function renderPopup(){
   const st=stageData(popupStage);
+  const comingSoon=isComingSoon(popupStage);
   document.getElementById('popupTitle').textContent='STAGE '+popupStage;
-  document.getElementById('popupSub').textContent=st.sub;
+  document.getElementById('popupSub').textContent=comingSoon?st.sub+'（準備中）':st.sub;
   const got=save.cleared.includes(popupStage)?starStr(save.stars[popupStage]||1):'未クリア';
-  document.getElementById('popupMeta').textContent=diffLabel(st.df)+' ・ '+st.limit+'回まで ・ '+got;
+  document.getElementById('popupMeta').textContent=comingSoon
+    ? '準備中です。まだプレイできません'+(save.cleared.includes(popupStage)?' ・ '+got:'')
+    : diffLabel(st.df)+' ・ '+st.limit+'回まで ・ '+got;
   const cost=popupCost();
-  document.getElementById('popupCuke').textContent='所持 '+cucumberText()+'　／　交換に必要な🥒 '+cost+'個';
+  document.getElementById('popupCuke').textContent=comingSoon
+    ? '準備中のため、アイテム交換はできません'
+    : '所持 '+cucumberText()+'　／　交換に必要な🥒 '+cost+'個';
   document.querySelectorAll('.popup-item').forEach(b=>{
     const k=b.dataset.item;
-    b.classList.toggle('selected',!!popupItems[k]);
-    b.disabled=!popupItems[k]&&!isTest()&&cost+ITEM_PRICES[k]>(save.cucumber||0);
+    b.classList.toggle('selected',!comingSoon&&!!popupItems[k]);
+    b.disabled=comingSoon||(!popupItems[k]&&!isTest()&&cost+ITEM_PRICES[k]>(save.cucumber||0));
   });
-  document.getElementById('popupStart').disabled=!isTest()&&cost>(save.cucumber||0);
+  const startBtn=document.getElementById('popupStart');
+  startBtn.textContent=comingSoon?'準備中':'スタート';
+  startBtn.disabled=comingSoon||(!isTest()&&cost>(save.cucumber||0));
 }
 // 顔コレクション（そっちの顔）。星ゲット顔は全20種で、星30個ごとに1種ゲット（30〜600）。
 // シークレット顔（フラッシュ・サンタ）は星ではゲットできず、ひみつの暗号でのみゲットできる。
@@ -887,18 +902,20 @@ function renderSelect(){
     if(!hiddenVisible(num)) return;
     const st=stageData(num);
     const cleared=save.cleared.includes(num);
+    const comingSoon=isComingSoon(num);
     const node=document.createElement('div');
     node.className='stage-node pos-c';
-    const fill= cleared ? '#7048e8' : '#ffffff';
-    const textColor= cleared ? '#fff' : '#7048e8';
+    const fill= comingSoon ? '#d9d9d9' : (cleared ? '#7048e8' : '#ffffff');
+    const stroke= comingSoon ? '#aaa' : '#7048e8';
+    const textColor= comingSoon ? '#888' : (cleared ? '#fff' : '#7048e8');
     node.innerHTML=`
-      <button class="heart-btn hidden-stage ${cleared?'cleared':''}" data-stage="${num}">
-        ${heartSVG(fill,'#7048e8')}
+      <button class="heart-btn hidden-stage ${comingSoon?'coming-soon':''} ${cleared?'cleared':''}" data-stage="${num}"${comingSoon?' aria-label="隠しステージ'+num+'（準備中）"':''}>
+        ${heartSVG(fill,stroke)}
         <span class="heart-num" style="color:${textColor}">${num}<small>STAGE</small></span>
-        ${cleared?'<span class="clear-badge">CLEAR</span>':''}
+        ${cleared&&!comingSoon?'<span class="clear-badge">CLEAR</span>':''}
       </button>
       ${cleared?`<span class="stage-stars"><i>${'★'.repeat(save.stars[num]||1)}</i><u>${'☆'.repeat(3-(save.stars[num]||1))}</u></span>`:''}
-      <span class="stage-label hidden-label">${st.sub} ・ ${st.limit}回まで ・ ${diffLabel(st.df)}</span>`;
+      <span class="stage-label hidden-label ${comingSoon?'coming-soon-label':''}">${comingSoon?st.sub+' ・ 準備中':st.sub+' ・ '+st.limit+'回まで ・ '+diffLabel(st.df)}</span>`;
     pathWrap.appendChild(node);
   });
   STAGES.forEach((st,i)=>{
@@ -1002,6 +1019,7 @@ function switchRoom(idx){
   if(!simMode) roomFadeUntil=performance.now()+280; // 切り替えが分かる短いフェード
 }
 function startStage(num){
+  if(isComingSoon(num)){ showSelect(); return; } // 準備中ステージはどの経路からも開始できない
   currentStage=num;
   const st=stageData(num);
   charScale = st.sc||1; R = Math.round(24*charScale);
@@ -1400,7 +1418,7 @@ function physics(){
         currentStage===STAGES.length ? `全${STAGES.length}ステージ制覇！おめでとう💕` : `ステージ${currentStage}クリア！ ${shots}ショットでくっつきました`;
       document.getElementById('starText').textContent=starStr(starsNow)+((prevStars>0&&starsNow>prevStars)?' 自己ベスト更新！':'');
       const it=document.getElementById('cukeGetText'); it.textContent=cukeMsg; it.style.display=cukeMsg?'':'none';
-      document.getElementById('nextBtn').textContent= currentStage===STAGES.length ? '全クリア🎉' : (currentStage===-3 ? '選択へ ›' : '次へ ›');
+      document.getElementById('nextBtn').textContent= currentStage===STAGES.length ? '全クリア🎉' : ((currentStage===-3||isComingSoon(currentStage-1)) ? '選択へ ›' : '次へ ›');
       document.getElementById('clearOverlay').classList.add('show');
       // クリア画面の上に顔ゲットポップアップを出す（閉じたらクリア画面に戻る）
       newFaces.forEach(f=>showFaceGetPopup(f));
@@ -1956,8 +1974,8 @@ document.getElementById('retryBtn').onclick=()=>startStage(currentStage);
 document.getElementById('replayBtn').onclick=()=>startStage(currentStage);
 document.getElementById('toSelectBtn').onclick=showSelect;
 document.getElementById('nextBtn').onclick=()=>{
-  if(currentStage<0||currentStage===0){ // 隠しステージ：0→-1→-2→-3、-3の次は選択画面へ
-    if(currentStage<=-3){ showSelect(); } else { openStagePopup(currentStage-1); }
+  if(currentStage<0||currentStage===0){ // 隠しステージ：0→-1→-2、次が準備中（-3）のときは選択画面へ戻る
+    if(currentStage<=-3||isComingSoon(currentStage-1)){ showSelect(); } else { openStagePopup(currentStage-1); }
   }
   else if(currentStage>=STAGES.length){ showSelect(); } else { openStagePopup(currentStage+1); }
 };
@@ -1970,6 +1988,7 @@ document.getElementById('howtoClose').onclick=()=>document.getElementById('howto
 document.getElementById('howto').addEventListener('click',e=>{ if(e.target.id==='howto') e.target.classList.remove('show'); });
 document.querySelectorAll('.popup-item').forEach(b=>{
   b.onclick=()=>{
+    if(isComingSoon(popupStage)) return; // 準備中はアイテム交換もできない
     const k=b.dataset.item;
     if(!popupItems[k]&&!isTest()&&popupCost()+ITEM_PRICES[k]>(save.cucumber||0)) return;
     popupItems[k]=!popupItems[k];
@@ -1980,6 +1999,7 @@ document.querySelectorAll('.popup-item').forEach(b=>{
 document.getElementById('popupClose').onclick=()=>document.getElementById('stageModal').classList.remove('show');
 document.getElementById('stageModal').addEventListener('click',e=>{ if(e.target.id==='stageModal') e.target.classList.remove('show'); });
 document.getElementById('popupStart').onclick=()=>{
+  if(isComingSoon(popupStage)) return; // 準備中はキュウリも消費せず開始もしない
   const cost=popupCost();
   if(!isTest()){
     if(cost>(save.cucumber||0)) return;
