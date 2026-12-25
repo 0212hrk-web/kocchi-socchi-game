@@ -1,0 +1,2142 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>【テスト版2】こっちとそっちのドキドキMake outゲーム</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="manifest" href="manifest-test2b.json">
+<meta name="theme-color" content="#ff5a8a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="こっちとそっち【テスト2】">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{--pink:#ff5a8a;--pink2:#ff8fab;--blue:#3a86ff;--bg:#fff0f3}
+  body{font-family:'Hiragino Maru Gothic ProN','Hiragino Sans',sans-serif;background:#2b1220;color:#222;overflow:hidden;height:100dvh}
+  #app{max-width:430px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
+  /* ===== SELECT SCREEN ===== */
+  #selectScreen{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .select-header{background:linear-gradient(180deg,#ff5a8a,#ff7ba3);color:#fff;padding:18px 16px 14px;text-align:center;flex-shrink:0;position:relative;z-index:2;box-shadow:0 4px 20px rgba(255,90,138,.35)}
+  .select-header h1{font-size:19px;line-height:1.35;letter-spacing:.02em}
+  .select-header h1 small{display:block;font-size:22px}
+  .select-header p{font-size:12px;opacity:.95;margin-top:6px;line-height:1.5}
+  .progress-bar{height:8px;background:rgba(255,255,255,.35);border-radius:99px;margin-top:10px;overflow:hidden}
+  .progress-fill{height:100%;background:#fff;border-radius:99px;transition:width .4s}
+  .progress-text{font-size:11px;margin-top:4px;opacity:.95}
+  .vol-box{margin:10px auto 2px;background:rgba(255,255,255,.18);border-radius:14px;padding:8px 14px;width:320px;max-width:100%}
+  .vol-row{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:#fff;margin:4px 0;height:24px}
+  .vol-row>span:first-child{flex:0 0 auto;white-space:nowrap}
+  .vol-row input[type=range]{flex:1;min-width:0;accent-color:#ff5a8a;height:20px}
+  .vol-val{flex:0 0 38px;width:38px;text-align:right;font-size:11px;white-space:nowrap}
+  /* ヘッダーのボタン類：文字が変わっても大きさ・位置がずれないよう固定レイアウトにする */
+  .header-controls{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:8px}
+  .header-controls .row2{display:flex;gap:6px;justify-content:center}
+  .pill{height:30px;padding:0 10px;border:none;background:#fff;color:#c9184a;font-weight:800;font-size:12px;border-radius:99px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;flex:0 0 auto;line-height:1}
+  #soundBtn2{width:222px}
+  #faceBtn{width:122px}
+  #cukeText{width:80px;color:#2e7d32;cursor:default}
+  /* ひみつの暗号ボタン：固定サイズで、他の要素がずれないようにする */
+  #secretBtn{width:112px;color:#7048e8}
+  /* ひみつの暗号 入力画面 */
+  #secretModal{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:40}
+  #secretModal.show{display:flex}
+  .secret-card{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:20px 18px 24px;text-align:center}
+  .secret-card h3{color:#5f3dc4;font-size:19px}
+  .secret-note{font-size:13px;color:#555;margin-top:8px;line-height:1.7}
+  .secret-note b{color:#5f3dc4}
+  #secretCode{width:200px;max-width:100%;height:48px;margin-top:14px;padding:0 10px;border:2px solid #d0bfff;border-radius:14px;background:#f8f5ff;color:#7048e8;font-weight:800;font-size:24px;letter-spacing:6px;text-align:center;outline:none}
+  #secretCode::placeholder{font-size:13px;letter-spacing:0;color:#b197fc;font-weight:800}
+  #secretMsg{height:22px;line-height:22px;font-size:14px;font-weight:800;color:#5f3dc4;white-space:nowrap;margin-top:10px}
+  @keyframes secretShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+  #secretCode.shake{animation:secretShake .3s}
+  .secret-card button{width:100%;margin-top:6px;padding:12px;border:none;border-radius:12px;background:#7048e8;color:#fff;font-weight:800;font-size:14px;cursor:pointer}
+  .howto-card .vol-box{background:#fff0f3}
+  .howto-card .vol-row{color:#c9184a}
+  #stageScroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:28px 0 60px;position:relative;background:linear-gradient(180deg,#fff0f3,#ffe4ec 40%,#ffd6e3);-webkit-overflow-scrolling:touch}
+  .path-wrap{position:relative;width:100%;min-height:100%}
+  .path-line{position:absolute;left:50%;top:0;bottom:0;width:4px;transform:translateX(-50%);background:repeating-linear-gradient(180deg,#ffb3c6 0 10px,transparent 10px 20px);border-radius:99px;opacity:.9}
+  .stage-node{position:relative;display:flex;flex-direction:column;align-items:center;margin:6px 0 26px;z-index:1}
+  .heart-btn{width:92px;height:88px;border:none;background:transparent;cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;transition:transform .15s}
+  .heart-btn:active{transform:scale(.92)}
+  .heart-btn svg{width:92px;height:88px;filter:drop-shadow(0 6px 10px rgba(255,90,138,.35))}
+  .heart-num{position:absolute;top:44%;left:50%;transform:translate(-50%,-50%);font-weight:900;font-size:20px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.2);pointer-events:none;line-height:1;text-align:center}
+  .heart-num small{display:block;font-size:9px;font-weight:700;letter-spacing:.08em;margin-top:2px}
+  .stage-label{margin-top:2px;font-size:11px;font-weight:700;color:#9d2a4a;background:#fff;padding:3px 10px;border-radius:99px;border:1px solid #ffc2d1}
+  .heart-btn.locked{cursor:not-allowed;filter:grayscale(.6);opacity:.65}
+  .heart-btn.locked:active{transform:none}
+  .heart-btn.cleared svg{filter:drop-shadow(0 6px 12px rgba(255,90,138,.55))}
+  .clear-badge{position:absolute;top:2px;right:2px;background:#ffd60a;color:#7a5a00;font-size:10px;font-weight:900;padding:2px 6px;border-radius:99px;border:2px solid #fff;z-index:2}
+  .scroll-hint{text-align:center;font-size:11px;color:#c9184a;padding:8px;flex-shrink:0;background:#fff;border-top:1px solid #ffe0e8}
+  /* offsets for winding path */
+  .pos-c{align-items:center}.pos-l{align-items:flex-start;padding-left:18%}.pos-r{align-items:flex-end;padding-right:18%}
+  .pos-l .stage-label,.pos-r .stage-label{align-self:center}
+  /* ===== GAME SCREEN ===== */
+  #gameScreen{flex:1;display:none;flex-direction:column;overflow:hidden;background:#1a0f1e}
+  .game-top{background:#fff;padding:10px 12px;display:flex;align-items:center;gap:8px;flex-shrink:0;border-bottom:2px solid #ffe0e8;z-index:5}
+  .icon-btn{border:none;background:#fff0f3;border:1.5px solid #ffc2d1;width:38px;height:38px;border-radius:12px;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .game-title{flex:1;text-align:center}
+  .game-title b{font-size:15px;color:#c9184a}
+  .game-title span{display:block;font-size:11px;color:#888;margin-top:1px}
+  .shot-badge{background:#3a86ff;color:#fff;font-size:11px;font-weight:800;padding:6px 9px;border-radius:99px;white-space:nowrap}
+  .shot-badge.low{background:#e63946}
+  .shot-badge.empty{background:#888}
+  #canvasWrap{flex:1;position:relative;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#3d1a33,#1a0f1e 70%);padding:10px}
+  canvas{background:#fff8fa;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.45);touch-action:none;display:block}
+  .game-bottom{background:#fff;padding:10px 14px 14px;flex-shrink:0;border-top:2px solid #ffe0e8;text-align:center}
+  .game-bottom p{font-size:12.5px;line-height:1.6;color:#555}
+  .game-bottom p b{color:#ff5a8a}
+  .power-wrap{height:8px;background:#ffeef2;border-radius:99px;overflow:hidden;margin-top:8px;border:1px solid #ffd6e0}
+  #powerFill{height:100%;width:0%;background:linear-gradient(90deg,#3a86ff,#ff5a8a);transition:width .05s}
+  #skipHint{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:none;background:rgba(43,18,32,.55);color:#fff;font-size:11px;font-weight:700;padding:5px 12px;border-radius:99px;pointer-events:none;z-index:10;white-space:nowrap}
+  #skipHint.show{display:block}
+  /* clear overlay */
+  #clearOverlay{position:absolute;inset:0;background:rgba(43,18,32,.72);display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
+  #clearOverlay.show{display:flex}
+  #failOverlay{position:absolute;inset:0;background:rgba(20,10,30,.72);display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
+  #failOverlay.show{display:flex}
+  .clear-card{background:#fff;border-radius:24px;padding:26px 20px;text-align:center;width:100%;max-width:320px;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+  .clear-card .big{font-size:42px}
+  .clear-card h2{color:#c9184a;font-size:20px;margin:6px 0 4px}
+  .clear-card p{font-size:13px;color:#666;line-height:1.6}
+  .clear-actions{display:flex;gap:8px;margin-top:16px}
+  .clear-actions button{flex:1;padding:12px 6px;border-radius:14px;border:none;font-weight:800;font-size:13px;cursor:pointer}
+  .btn-next{background:#ff5a8a;color:#fff}
+  .btn-sub{background:#fff0f3;color:#c9184a;border:1.5px solid #ffc2d1 !important}
+  /* Makeout flash */
+  #makeoutFlash{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:15;pointer-events:none;overflow:hidden}
+  #makeoutFlash.show{display:flex}
+  #makeoutFlash .flash-bg{position:absolute;inset:0;background:radial-gradient(circle,rgba(255,90,138,.35),rgba(255,90,138,0) 70%);animation:flashPulse .5s ease-in-out infinite alternate}
+  @keyframes flashPulse{from{opacity:.5}to{opacity:1}}
+  .makeout-text{position:relative;font-size:58px;font-weight:900;letter-spacing:.02em;color:#fff;-webkit-text-stroke:2px #c9184a;text-shadow:0 0 18px #ff5a8a,0 4px 0 #c9184a,0 8px 24px rgba(0,0,0,.35);background:linear-gradient(90deg,#ff5a8a,#ffd60a,#3a86ff,#ff5a8a);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:makeoutPop .9s cubic-bezier(.2,1.6,.4,1) both, rainbowShift 1.2s linear infinite;text-align:center;line-height:1.05;transform:rotate(-4deg)}
+  @keyframes makeoutPop{0%{transform:scale(.2) rotate(-14deg);opacity:0}55%{transform:scale(1.25) rotate(2deg);opacity:1}75%{transform:scale(.95) rotate(-4deg)}100%{transform:scale(1.05) rotate(-4deg)}}
+  @keyframes rainbowShift{from{background-position:0% 0}to{background-position:300% 0}}
+  .makeout-sub{position:relative;text-align:center;font-size:15px;font-weight:900;color:#fff;text-shadow:0 2px 8px #c9184a;margin-top:6px;animation:makeoutPop .9s .1s cubic-bezier(.2,1.6,.4,1) both}
+  .makeout-col{display:flex;flex-direction:column;align-items:center;position:relative}
+  /* howto */
+  #howto{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:30}
+  #howto.show{display:flex}
+  .howto-card{background:#fff;width:100%;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:22px 22px 0 0;padding:20px 18px 24px}
+  .howto-card h3{color:#c9184a;margin-bottom:8px}
+  .howto-card li{font-size:13px;line-height:1.7;margin-left:18px;color:#444}
+  .howto-card button{width:100%;margin-top:14px;padding:12px;border:none;border-radius:12px;background:#ff5a8a;color:#fff;font-weight:800}
+  /* ステージポップアップ・キュウリ */
+  #stageModal{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:40}
+  #stageModal.show{display:flex}
+  .stage-card{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:20px 18px 24px;text-align:center}
+  .stage-card h3{color:#c9184a;font-size:20px}
+  .popup-sub{font-size:14px;font-weight:800;color:#444;margin-top:4px}
+  .popup-meta{font-size:12.5px;color:#888;margin-top:4px}
+  .popup-cuke{font-size:14px;font-weight:800;color:#2e7d32;margin-top:12px}
+  .popup-items{display:flex;gap:8px;justify-content:center;margin-top:10px}
+  .popup-item{flex:1;border:2px solid #ffb3c6;background:#fff5f7;color:#c9184a;font-weight:800;font-size:13px;padding:10px 4px;border-radius:14px;cursor:pointer;line-height:1.5}
+  .popup-item span{display:block;font-size:11px;color:#2e7d32;font-weight:700}
+  .popup-item.selected{background:#ff5a8a;color:#fff;border-color:#ff5a8a}
+  .popup-item.selected span{color:#ffe0e8}
+  .popup-item:disabled{opacity:.4;cursor:default}
+  .popup-actions{display:flex;gap:8px;margin-top:16px}
+  .popup-actions button{flex:1;padding:12px;border-radius:14px;border:none;font-weight:800;font-size:14px;cursor:pointer}
+  .popup-start{background:#ff5a8a;color:#fff}
+  .popup-start:disabled{opacity:.4;cursor:default}
+  .popup-close{background:#fff0f3;color:#c9184a;border:1.5px solid #ffc2d1 !important}
+  .face-thumb.silhouette{filter:brightness(0);opacity:.85}
+  /* 顔コレクション */
+  #faceModal{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:30}
+  #faceModal.show{display:flex}
+  .face-card{background:#fff;width:100%;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:22px 22px 0 0;padding:20px 18px 24px}
+  .face-card h3{color:#c9184a;margin-bottom:4px}
+  .face-note{font-size:12.5px;color:#666;margin-bottom:12px}
+  .face-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px}
+  .face-cell{text-align:center;cursor:pointer}
+  .face-thumb{width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid #ffd6e0;background:#fff5f7}
+  .face-cell.selected .face-thumb{border-color:#ff5a8a}
+  .face-ph{width:64px;height:64px;border-radius:50%;background:#f0f0f0;border:3px solid #ddd;display:flex;align-items:center;justify-content:center;font-size:22px;color:#aaa;margin:0 auto}
+  .face-cell.locked{cursor:default}
+  .face-name{font-size:12.5px;font-weight:800;color:#444;margin-top:4px}
+  .face-status{font-size:11px;color:#888}
+  .face-cell.selected .face-status{color:#ff5a8a;font-weight:800}
+  .face-card button{width:100%;margin-top:14px;padding:12px;border:none;border-radius:12px;background:#ff5a8a;color:#fff;font-weight:800}
+  .get-text{font-size:14px;font-weight:800;color:#c9184a;margin-top:6px}
+  .star-text{font-size:32px;font-weight:900;color:#f5b301;letter-spacing:.1em;margin-top:4px;text-shadow:0 2px 0 #ffe9a8}
+  .stage-stars{font-size:14px;line-height:1.1;margin-top:1px}
+  .stage-stars i{font-style:normal;color:#f5b301}
+  .stage-stars u{text-decoration:none;color:#e3c8cf}
+  /* 隠しステージ（紫） */
+  .heart-btn.hidden-stage svg{filter:drop-shadow(0 6px 12px rgba(112,72,232,.55))}
+  .stage-label.hidden-label{color:#5f3dc4;border-color:#d0bfff;background:#f3f0ff}
+  /* 準備中ステージ（グレーのハート） */
+  .heart-btn.coming-soon svg{filter:grayscale(1) drop-shadow(0 6px 12px rgba(120,120,120,.45))}
+  .stage-label.coming-soon-label{color:#777;border-color:#ccc;background:#f2f2f2}
+  /* ===== 新しい顔ゲット演出（集中線＋大きな顔＋紙吹雪） ===== */
+  #faceGetPopup{position:absolute;inset:0;z-index:60;display:none;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(circle at 50% 40%,#fff7d6 0,#ffd6e3 52%,#ff8fab 100%)}
+  #faceGetPopup.show{display:flex}
+  .face-get-lines{position:absolute;left:50%;top:40%;width:170vmax;height:170vmax;border-radius:50%;pointer-events:none;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.6) 0deg 5deg,rgba(255,255,255,0) 5deg 11deg);animation:faceLinesSpin 26s linear infinite}
+  .face-get-lines.rev{background:repeating-conic-gradient(from 3deg,rgba(255,90,138,.28) 0deg 4deg,rgba(255,90,138,0) 4deg 13deg);animation:faceLinesSpinRev 38s linear infinite}
+  @keyframes faceLinesSpin{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+  @keyframes faceLinesSpinRev{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(-360deg)}}
+  .face-get-confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  .face-get-confetti i{position:absolute;top:-24px;display:block;border-radius:2px;animation-name:faceConfettiFall;animation-timing-function:linear;animation-iteration-count:infinite}
+  @keyframes faceConfettiFall{0%{transform:translateY(0) rotate(0deg);opacity:1}85%{opacity:1}100%{transform:translateY(112dvh) rotate(720deg);opacity:0}}
+  .face-get-card{position:relative;text-align:center;padding:20px 18px;max-width:100%;animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+  .face-get-title{font-size:31px;font-weight:900;color:#c9184a;letter-spacing:.02em;text-shadow:0 2px 0 #fff,0 4px 14px rgba(201,24,74,.35);animation:faceGetTitlePulse 1s ease-in-out infinite alternate}
+  @keyframes faceGetTitlePulse{from{transform:scale(1)}to{transform:scale(1.06)}}
+  .face-get-imgwrap{position:relative;width:224px;height:224px;margin:18px auto 6px}
+  .face-get-img{width:224px;height:224px;border-radius:50%;object-fit:cover;border:7px solid #fff;background:#fff5f7;box-shadow:0 14px 36px rgba(201,24,74,.45),0 0 0 6px #ffd60a;animation:faceGetBounce .8s cubic-bezier(.2,1.6,.4,1) both,faceGetFloat 2.2s .8s ease-in-out infinite alternate}
+  @keyframes faceGetBounce{0%{transform:scale(.2) rotate(-12deg);opacity:0}60%{transform:scale(1.12) rotate(3deg);opacity:1}100%{transform:scale(1) rotate(0deg)}}
+  @keyframes faceGetFloat{from{transform:translateY(0) rotate(-1.5deg)}to{transform:translateY(-9px) rotate(1.5deg)}}
+  .face-get-sparkle{position:absolute;font-size:30px;pointer-events:none;animation:faceSparkle .9s ease-in-out infinite alternate}
+  .face-get-sparkle.s1{left:-16px;top:8px}
+  .face-get-sparkle.s2{right:-16px;top:26px;animation-delay:.25s}
+  .face-get-sparkle.s3{left:2px;bottom:4px;animation-delay:.5s;font-size:24px}
+  .face-get-sparkle.s4{right:0;bottom:18px;animation-delay:.7s;font-size:24px}
+  @keyframes faceSparkle{from{transform:scale(.7) rotate(-14deg);opacity:.55}to{transform:scale(1.25) rotate(14deg);opacity:1}}
+  .face-get-name{font-size:38px;font-weight:900;color:#fff;letter-spacing:.03em;text-shadow:0 2px 0 #c9184a,0 5px 16px rgba(201,24,74,.55);margin-top:8px}
+  .face-get-sub{font-size:14px;font-weight:800;color:#7a1030;margin-top:8px;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+  #faceGetClose{margin-top:22px;padding:16px 56px;border:none;border-radius:99px;background:#ff5a8a;color:#fff;font-weight:900;font-size:19px;cursor:pointer;box-shadow:0 8px 20px rgba(201,24,74,.45);animation:faceGetTitlePulse .8s ease-in-out infinite alternate}
+  #faceGetClose:active{transform:scale(.95)}
+  #faceGetClose:disabled{opacity:.45;cursor:default;animation:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- SELECT -->
+  <div id="selectScreen">
+    <div class="select-header">
+      <h1><small>💕 こっちとそっちの</small>ドキドキ Make out ゲーム</h1>
+      <p>そっちを引っ張って、逆方向に飛ばそう<br>壁で反射して、こっちにくっつけたらクリア！</p>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-text" id="progressText">0ステージクリア</div>
+      <div class="progress-text" style="color:#b5651d;font-weight:bold">🧪 テスト版2：星300個・キュウリ無限</div>
+      <div class="header-controls">
+        <button id="soundBtn2" class="pill">🔊 音：オン（タップでBGM開始）</button>
+        <div class="row2">
+          <button id="faceBtn" class="pill">😊 そっちの顔</button>
+          <span id="cukeText" class="pill">🥒×3</span>
+          <button id="secretBtn" class="pill">🔑 ひみつの暗号</button>
+        </div>
+      </div>
+      <div class="vol-box">
+        <div class="vol-row"><span>🎵 BGM</span><input type="range" class="volBgm" min="0" max="100" value="45"><span class="volBgmVal vol-val">45%</span></div>
+        <div class="vol-row"><span>🔔 効果音</span><input type="range" class="volSe" min="0" max="100" value="90"><span class="volSeVal vol-val">90%</span></div>
+      </div>
+    </div>
+    <div id="stageScroll">
+      <div class="path-wrap" id="pathWrap">
+        <div class="path-line"></div>
+        <!-- JSでハートを生成 -->
+      </div>
+    </div>
+    <div class="scroll-hint">▲ 上にスライドしてステージを選んでね ▲</div>
+  </div>
+
+  <!-- GAME -->
+  <div id="gameScreen">
+    <div class="game-top">
+      <button class="icon-btn" id="backBtn" title="ステージ選択へ">‹</button>
+      <div class="game-title"><b id="stageTitle">STAGE 1</b><span id="stageSub">まっすぐくっつけよう</span></div>
+      <div class="shot-badge" id="shotBadge">あと 3 回</div>
+      <button class="icon-btn" id="retryBtn" title="やりなおし">↺</button>
+      <button class="icon-btn" id="helpBtn" title="遊び方">?</button>
+      <button class="icon-btn" id="soundBtn" title="音のオン・オフ">🔊</button>
+    </div>
+    <div id="canvasWrap">
+      <canvas id="gameCanvas" width="400" height="640"></canvas>
+      <div id="skipHint">タップでスキップ</div>
+      <div id="makeoutFlash"><div class="flash-bg"></div><div class="makeout-col"><div class="makeout-text">Make out!!</div><div class="makeout-sub">💕 くっついた！ 💕</div></div></div>
+      <div id="clearOverlay">
+        <div class="clear-card">
+          <div class="big">💕</div>
+          <h2>Make out!! クリア！</h2>
+          <p id="clearText">こっちとそっちがくっつきました</p>
+          <p class="star-text" id="starText"></p>
+          <p class="get-text" id="cukeGetText" style="display:none"></p>
+          <div class="clear-actions">
+            <button class="btn-sub" id="replayBtn">もう一度</button>
+            <button class="btn-sub" id="toSelectBtn">選択へ</button>
+            <button class="btn-next" id="nextBtn">次へ ›</button>
+          </div>
+        </div>
+      </div>
+      <div id="failOverlay">
+        <div class="clear-card">
+          <div class="big">💔</div>
+          <h2>回数が終わっちゃった…</h2>
+          <p id="failText">引っ張れる回数を使い切りました</p>
+          <div class="clear-actions">
+            <button class="btn-sub" id="failToSelectBtn">選択へ</button>
+            <button class="btn-next" id="failRetryBtn">もう一度挑戦</button>
+          </div>
+        </div>
+      </div>
+      <div id="howto">
+        <div class="howto-card">
+          <h3>遊び方</h3>
+          <ul>
+            <li><b style="color:#ff5a8a">そっち（ピンク）</b>を指で引っ張って離すと、<b>引っ張った方向の逆</b>に飛びます（パチンコ方式）</li>
+            <li>長く引っ張るほど強く飛びます。矢印は飛ぶ方向、下のパワーゲージは強さです</li>
+            <li>壁に当たると反射します。カーリングみたいに狙ってね</li>
+            <li><b style="color:#3a86ff">こっち（青）</b>に当たってくっつけばクリア！</li>
+            <li>引っ張れる回数はステージごとに決まっています。上に「あと ○ 回」と出ます。使い切ると失敗です</li>
+            <li>そっちがゆっくり転がっているときに画面をタップすると、止まるまでスキップできます</li>
+            <li><b>難易度</b>は1〜9です。ギミックが出た直後はやさしく（1〜4）、そのあと難しく（6〜8）なります。101〜119は今までのギミックを組み合わせた<b>複合ステージ</b>で難易度9（激ムズ）まで、120〜は<b>壊せる壁</b>のステージです</li>
+            <li>⚡<b>加速床</b>（15〜）：踏むと一瞬加速します</li>
+            <li>🔄<b>回転する壁</b>（25〜）：ずっと回っていて、当たると押されます</li>
+            <li>⚠️<b>トゲ</b>（35〜）：当たるとアウトです。避けて進もう</li>
+            <li>🐌<b>減速床</b>（45〜）：踏むとゆっくりになります</li>
+            <li>🌀<b>ワープ盤</b>（55〜）：踏むと、もう1つのワープ盤へ移動します。<b>同じ色・同じ文字（A・B…）同士がペア</b>です</li>
+            <li>⏩<b>動く床</b>（65〜）：ベルトコンベアみたいに、乗っている間その向きに運ばれます</li>
+            <li>🌬️<b>向かい風</b>：青いエリアに入ると、矢印の向きに押し戻されます。強いショットなら逆らって進めますが、弱いと戻されてしまいます</li>
+            <li>🚪<b>開閉壁</b>（71〜）：エレベーターのドアみたいに開いたり閉じたりします。開いている間に通ろう</li>
+            <li>🔘<b>ボタン</b>（81〜）：触れると、同じ色・同じ文字の壁（ゲート）が開きます</li>
+            <li>🏐<b>バウンド壁</b>（91〜）：緑の壁に当たると強く跳ね返ります。勢いをつけて進もう</li>
+ <li>🧩<b>複合ステージ</b>（101〜119）：今までのギミック全部入り。連鎖の段取りを考えて打とう</li>
+ <li>🧱<b>壊せる壁</b>（120〜）：勢いよくぶつかると壊れます。弱いと跳ね返されます。加速床やバウンド壁で速くなって光っている間は、速度が少し落ちても一発で壊せます</li>
+            <li>一部の難しいステージではキャラが少し小さくなり、コースが細かくなります</li>
+            <li>🟣<b>小さい障害物</b>（丸・四角・三角）：当たるとはじかれてしまいます。避けて打とう</li>
+            <li>🎁<b>ヘルプアイテム</b>：ステージを選ぶと出るポップアップで選べます。➕回数+1（残り回数が増える）、🧭反射ガイド（狙いの軌道が見える）、🔍ミニボディ（小さくなって隙間を通りやすくなる）。交換に必要な🥒キュウリは、➕回数+1が2個、🧭反射ガイドが3個、🔍ミニボディが1個です。難易度はアイテムなしで遊ぶときの目安です</li>
+            <li>🥒<b>キュウリ</b>：ステージを星2以上でクリアすると、20%の確率で1個ゲットできます。アイテムとの交換に使います</li>
+            <li>⭐<b>星評価</b>：クリアしたときの使った回数で星が決まります。制限回数より2回以上少なくクリア（または1回でクリア）で★★★、制限−1回で★★☆、制限回数ちょうど（回数+1で超えた場合も）で★☆☆。いちばん良い星が記録されます</li>
+            <li>😊<b>そっちの顔</b>：星の合計が30増えるごとに新しい顔をゲット！ステージ選択画面の「そっちの顔」から選べます。まだゲットしていない顔はシルエットで表示されます</li>
+          </ul>
+          <div class="vol-box">
+            <div class="vol-row"><span>🎵 BGM</span><input type="range" class="volBgm" min="0" max="100" value="45"><span class="volBgmVal vol-val">45%</span></div>
+            <div class="vol-row"><span>🔔 効果音</span><input type="range" class="volSe" min="0" max="100" value="90"><span class="volSeVal vol-val">90%</span></div>
+      </div>
+          <button id="howtoClose">閉じる</button>
+        </div>
+      </div>
+    </div>
+    <div class="game-bottom">
+      <p>👆 <b>そっち</b>を引っ張って離そう — <b>逆方向</b>に飛ぶよ。壁の反射を使って <b>こっち</b> にくっつけよう</p>
+      <div class="power-wrap"><div id="powerFill"></div></div>
+    </div>
+  </div>
+  <div id="stageModal">
+    <div class="stage-card">
+      <h3 id="popupTitle">STAGE 1</h3>
+      <p class="popup-sub" id="popupSub"></p>
+      <p class="popup-meta" id="popupMeta"></p>
+      <p class="popup-cuke" id="popupCuke"></p>
+      <div class="popup-items">
+        <button class="popup-item" data-item="plus">➕ 回数+1<span>🥒×2と交換</span></button>
+        <button class="popup-item" data-item="guide">🧭 反射ガイド<span>🥒×3と交換</span></button>
+        <button class="popup-item" data-item="mini">🔍 ミニボディ<span>🥒×1と交換</span></button>
+      </div>
+      <div class="popup-actions">
+        <button class="popup-close" id="popupClose">閉じる</button>
+        <button class="popup-start" id="popupStart">スタート</button>
+      </div>
+    </div>
+  </div>
+  <div id="faceModal">
+    <div class="face-card">
+      <h3>😊 そっちの顔</h3>
+      <p class="face-note">星の合計が30増えるごとに新しい顔をゲット！タップで選べます</p>
+      <div class="face-grid" id="faceGrid"></div>
+      <button id="faceClose">閉じる</button>
+    </div>
+  </div>
+  <div id="secretModal">
+    <div class="secret-card">
+      <h3>🔑 ひみつの暗号</h3>
+      <p class="secret-note">6文字の暗号を入れてね<br>使えるのは<b>大文字の英語と数字だけ</b>だよ</p>
+      <input id="secretCode" type="text" placeholder="暗号を入力" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="ひみつの暗号">
+      <div id="secretMsg"></div>
+      <button id="secretClose">閉じる</button>
+    </div>
+  </div>
+  <div id="faceGetPopup">
+    <div class="face-get-lines"></div>
+    <div class="face-get-lines rev"></div>
+    <div class="face-get-confetti" id="faceGetConfetti"></div>
+    <div class="face-get-card">
+      <div class="face-get-title">🎉 新しい顔をゲット！</div>
+      <div class="face-get-imgwrap">
+        <img id="faceGetImg" class="face-get-img" alt="">
+        <span class="face-get-sparkle s1">✨</span>
+        <span class="face-get-sparkle s2">⭐</span>
+        <span class="face-get-sparkle s3">💖</span>
+        <span class="face-get-sparkle s4">✨</span>
+      </div>
+      <div class="face-get-name" id="faceGetName"></div>
+      <p class="face-get-sub">ステージ選択の「そっちの顔」から選べるよ</p>
+      <button id="faceGetClose">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ========== キャラ画像（後で差し替え） ==========
+// 画像が送られたら下の2行にファイル名を入れるだけで差し替わります
+// 例: const KOCCHI_SRC = 'kocchi.png';
+const KOCCHI_SRC = 'kocchi.png'; // こっちの画像（背景透過）
+const SOCCHI_SRC = 'socchi.png'; // そっちの画像（背景透過）
+let kocchiImg=null, socchiImg=null;
+function loadChar(src, cb){ if(!src) return; const im=new Image(); im.onload=()=>cb(im); im.src=src; }
+loadChar(KOCCHI_SRC, im=>kocchiImg=im);
+let selectedFaceId='default';
+loadChar(SOCCHI_SRC, im=>{ if(selectedFaceId==='default') socchiImg=im; });
+
+// ========== ステージデータ ==========
+// 座標は 400 x 640 のステージ内。walls: {x,y,w,h}
+const STAGES=[{"sub":"まっすぐくっつけよう","k":[200,520],"s":[200,195],"walls":[],"limit":3,"df":1},{"sub":"ななめに狙おう","k":[60,545],"s":[345,95],"walls":[],"limit":3,"df":2},{"sub":"真ん中の隙間を通そう","k":[200,540],"s":[200,110],"walls":[{"x":0,"y":315,"w":150,"h":16},{"x":250,"y":315,"w":150,"h":16}],"limit":3,"df":3},{"sub":"横壁をかわそう","k":[200,540],"s":[200,100],"walls":[{"x":55,"y":320,"w":290,"h":16}],"limit":3,"df":3},{"sub":"2枚の壁の間を抜けよう","k":[200,550],"s":[200,95],"walls":[{"x":0,"y":400,"w":260,"h":16},{"x":140,"y":220,"w":260,"h":16}],"limit":5,"obs":[{"t":"c","x":320,"y":310,"r":13},{"t":"c","x":90,"y":150,"r":12}],"df":4},{"sub":"ずらした門3段","k":[120,570],"s":[330,80],"walls":[{"x":0,"y":440,"w":290,"h":16},{"x":110,"y":300,"w":290,"h":16},{"x":0,"y":160,"w":290,"h":16}],"limit":6,"obs":[{"t":"c","x":345,"y":370,"r":13},{"t":"c","x":55,"y":215,"r":13},{"t":"c","x":200,"y":95,"r":13},{"t":"s","x":187,"y":507,"w":26,"h":26}],"df":7},{"sub":"まんなかの壁を回りこもう","k":[200,560],"s":[200,100],"walls":[{"x":90,"y":330,"w":220,"h":16},{"x":110,"y":180,"w":180,"h":16},{"x":130,"y":52,"w":140,"h":14}],"limit":6,"obs":[{"t":"c","x":200,"y":430,"r":14},{"t":"c","x":55,"y":255,"r":12},{"t":"c","x":345,"y":255,"r":12}],"df":5},{"sub":"ジグザグ3段","k":[200,570],"s":[330,90],"walls":[{"x":0,"y":450,"w":290,"h":16},{"x":110,"y":260,"w":290,"h":16},{"x":0,"y":120,"w":170,"h":16}],"limit":6,"obs":[{"t":"c","x":340,"y":355,"r":13},{"t":"c","x":200,"y":170,"r":13}],"df":6},{"sub":"島と四角い障害物","k":[80,560],"s":[90,100],"walls":[{"x":0,"y":470,"w":290,"h":16},{"x":0,"y":320,"w":290,"h":16},{"x":110,"y":155,"w":290,"h":16}],"limit":6,"obs":[{"t":"c","x":348,"y":390,"r":13},{"t":"c","x":150,"y":230,"r":13},{"t":"s","x":187,"y":82,"w":26,"h":26}],"df":6},{"sub":"ずらした2枚の壁","k":[80,560],"s":[320,90],"walls":[{"x":160,"y":450,"w":240,"h":16},{"x":0,"y":300,"w":280,"h":16},{"x":120,"y":150,"w":280,"h":16}],"limit":6,"obs":[{"t":"c","x":300,"y":375,"r":13},{"t":"c","x":90,"y":255,"r":12},{"t":"c","x":330,"y":230,"r":12}],"df":5},{"sub":"二重のずらし壁","k":[60,570],"s":[330,100],"walls":[{"x":0,"y":420,"w":190,"h":16},{"x":210,"y":250,"w":190,"h":16},{"x":260,"y":48,"w":140,"h":14}],"limit":5,"obs":[{"t":"c","x":300,"y":335,"r":14},{"t":"c","x":100,"y":300,"r":12},{"t":"s","x":242,"y":137,"w":26,"h":26}],"df":7},{"sub":"ブロックの隙間を抜けて","k":[200,575],"s":[90,85],"walls":[{"x":0,"y":450,"w":280,"h":16},{"x":120,"y":300,"w":280,"h":16},{"x":0,"y":160,"w":280,"h":16}],"limit":7,"obs":[{"t":"c","x":335,"y":375,"r":13},{"t":"c","x":65,"y":225,"r":13},{"t":"s","x":188,"y":508,"w":24,"h":24},{"t":"c","x":230,"y":100,"r":13}],"df":7},{"sub":"隅のこっちを狙え","k":[70,570],"s":[338,72],"walls":[{"x":110,"y":400,"w":290,"h":16},{"x":0,"y":250,"w":290,"h":16},{"x":0,"y":120,"w":200,"h":16},{"x":290,"y":0,"w":14,"h":90}],"limit":5,"obs":[{"t":"c","x":60,"y":320,"r":13},{"t":"c","x":180,"y":320,"r":13},{"t":"c","x":345,"y":170,"r":13},{"t":"t","x":200,"y":480,"r":16},{"t":"s","x":138,"y":173,"w":24,"h":24}],"df":7},{"sub":"基本の最終試験・小さいキャラ","k":[60,580],"s":[200,95],"walls":[{"x":0,"y":470,"w":260,"h":14},{"x":140,"y":330,"w":260,"h":14},{"x":0,"y":190,"w":260,"h":14},{"x":120,"y":40,"w":160,"h":14}],"limit":5,"obs":[{"t":"c","x":320,"y":400,"r":12},{"t":"c","x":80,"y":260,"r":12},{"t":"c","x":320,"y":245,"r":12},{"t":"c","x":215,"y":130,"r":12},{"t":"s","x":309,"y":529,"w":22,"h":22},{"t":"t","x":335,"y":120,"r":15}],"df":8,"sc":0.8},{"sub":"⚡加速床登場！踏むと一瞬加速","k":[200,540],"s":[200,120],"walls":[],"limit":4,"a":[[200,320]],"df":1},{"sub":"加速床で迷路を抜けよう","k":[55,575],"s":[345,65],"walls":[{"x":0,"y":420,"w":240,"h":14},{"x":160,"y":240,"w":240,"h":14}],"limit":5,"a":[[300,330],[100,150]],"df":2},{"sub":"加速床で守りを突破しよう","k":[200,560],"s":[200,110],"walls":[{"x":40,"y":380,"w":90,"h":14},{"x":270,"y":380,"w":90,"h":14},{"x":130,"y":45,"w":140,"h":14}],"limit":4,"a":[[200,450]],"df":3},{"sub":"加速床で2つの門を抜けよう","k":[200,560],"s":[200,80],"walls":[{"x":0,"y":380,"w":150,"h":16},{"x":250,"y":380,"w":150,"h":16},{"x":0,"y":230,"w":150,"h":16},{"x":250,"y":230,"w":150,"h":16}],"limit":3,"a":[[200,305]],"df":3},{"sub":"加速床と2つの島","k":[200,575],"s":[330,85],"walls":[{"x":0,"y":300,"w":150,"h":16},{"x":250,"y":300,"w":150,"h":16},{"x":100,"y":150,"w":200,"h":16}],"limit":4,"a":[[200,470]],"obs":[{"t":"c","x":200,"y":220,"r":13}],"df":4},{"sub":"⚡加速と壁の門","k":[200,560],"s":[340,90],"walls":[{"x":0,"y":340,"w":150,"h":16},{"x":240,"y":340,"w":160,"h":16},{"x":0,"y":190,"w":300,"h":16}],"limit":4,"a":[[195,340]],"obs":[{"t":"c","x":200,"y":260,"r":13}],"df":5},{"sub":"⚡加速ジグザグ","k":[200,570],"s":[330,75],"walls":[{"x":0,"y":450,"w":150,"h":16},{"x":250,"y":450,"w":150,"h":16},{"x":140,"y":360,"w":260,"h":16},{"x":0,"y":210,"w":260,"h":16}],"limit":5,"a":[[200,450]],"obs":[{"t":"c","x":70,"y":285,"r":13},{"t":"c","x":330,"y":300,"r":13}],"df":6},{"sub":"⚡加速とS字の関門","k":[320,575],"s":[70,90],"walls":[{"x":0,"y":450,"w":110,"h":16},{"x":210,"y":450,"w":200,"h":16},{"x":90,"y":300,"w":310,"h":16},{"x":0,"y":40,"w":150,"h":14}],"limit":5,"a":[[160,450]],"obs":[{"t":"c","x":300,"y":375,"r":13},{"t":"c","x":170,"y":170,"r":13}],"df":7},{"sub":"⚡加速で2つの門を抜けろ","k":[200,580],"s":[60,85],"walls":[{"x":0,"y":470,"w":150,"h":16},{"x":250,"y":470,"w":150,"h":16},{"x":0,"y":300,"w":280,"h":16},{"x":120,"y":160,"w":280,"h":16}],"limit":5,"a":[[200,470]],"obs":[{"t":"c","x":330,"y":380,"r":13},{"t":"c","x":70,"y":230,"r":13}],"df":7},{"sub":"⚡加速の島々（小さいキャラ）","k":[200,575],"s":[200,85],"walls":[{"x":0,"y":500,"w":150,"h":14},{"x":250,"y":500,"w":150,"h":14},{"x":120,"y":410,"w":280,"h":14},{"x":0,"y":250,"w":280,"h":14}],"limit":5,"a":[[200,500]],"obs":[{"t":"c","x":330,"y":330,"r":12},{"t":"c","x":70,"y":170,"r":12}],"df":8,"sc":0.8},{"sub":"🔄回転する壁登場！押されるよ","k":[200,540],"s":[200,100],"walls":[],"limit":4,"rw":[{"cx":200,"cy":320,"len":150,"sp":0.012}],"df":1},{"sub":"🔄回転壁をななめに抜けよう","k":[80,540],"s":[320,110],"walls":[],"limit":4,"rw":[{"cx":200,"cy":320,"len":140,"sp":-0.015}],"df":2},{"sub":"🔄回転壁と横壁","k":[200,550],"s":[200,95],"walls":[{"x":0,"y":450,"w":260,"h":16}],"limit":5,"rw":[{"cx":200,"cy":230,"len":130,"sp":0.015}],"df":3},{"sub":"🔄回転壁が2つ","k":[200,560],"s":[200,75],"walls":[],"limit":5,"rw":[{"cx":130,"cy":370,"len":120,"sp":0.014},{"cx":270,"cy":220,"len":120,"sp":-0.014}],"df":3},{"sub":"🔄回転壁＋⚡加速床","k":[200,560],"s":[200,80],"walls":[{"x":0,"y":470,"w":130,"h":16},{"x":270,"y":470,"w":130,"h":16},{"x":0,"y":180,"w":150,"h":16},{"x":250,"y":180,"w":150,"h":16}],"limit":4,"a":[[70,520]],"rw":[{"cx":200,"cy":320,"len":150,"sp":0.016},{"cx":290,"cy":140,"len":90,"sp":-0.02}],"obs":[{"t":"c","x":110,"y":380,"r":12}],"df":4},{"sub":"🔄回転する門","k":[200,560],"s":[200,90],"walls":[{"x":0,"y":320,"w":140,"h":16},{"x":260,"y":320,"w":140,"h":16},{"x":0,"y":150,"w":110,"h":16},{"x":290,"y":150,"w":110,"h":16}],"limit":4,"rw":[{"cx":200,"cy":320,"len":130,"sp":0.018}],"obs":[{"t":"c","x":90,"y":480,"r":12},{"t":"c","x":310,"y":480,"r":12}],"df":5},{"sub":"🔄回転する門が2つ","k":[200,570],"s":[200,80],"walls":[{"x":0,"y":430,"w":135,"h":16},{"x":265,"y":430,"w":135,"h":16},{"x":0,"y":180,"w":125,"h":16},{"x":275,"y":180,"w":125,"h":16}],"limit":5,"rw":[{"cx":200,"cy":430,"len":110,"sp":0.02},{"cx":200,"cy":180,"len":100,"sp":-0.02}],"df":6},{"sub":"🔄回転壁と上下の門","k":[90,570],"s":[110,80],"walls":[{"x":0,"y":360,"w":140,"h":16},{"x":260,"y":360,"w":140,"h":16}],"limit":5,"rw":[{"cx":200,"cy":360,"len":140,"sp":0.028},{"cx":110,"cy":170,"len":140,"sp":-0.022}],"obs":[{"t":"c","x":200,"y":480,"r":13},{"t":"c","x":75,"y":265,"r":12},{"t":"c","x":330,"y":220,"r":13}],"df":7},{"sub":"🔄高速回転の門","k":[200,570],"s":[200,70],"walls":[{"x":0,"y":300,"w":130,"h":16},{"x":270,"y":300,"w":130,"h":16},{"x":100,"y":130,"w":200,"h":16}],"limit":5,"rw":[{"cx":200,"cy":300,"len":150,"sp":0.026}],"obs":[{"t":"s","x":187,"y":437,"w":26,"h":26},{"t":"c","x":90,"y":200,"r":13},{"t":"c","x":310,"y":200,"r":13}],"df":7},{"sub":"🔄逆回転ペア（小さいキャラ）","k":[200,590],"s":[200,80],"walls":[{"x":0,"y":400,"w":150,"h":14},{"x":250,"y":400,"w":150,"h":14},{"x":0,"y":180,"w":150,"h":14},{"x":250,"y":180,"w":150,"h":14}],"limit":5,"rw":[{"cx":200,"cy":400,"len":110,"sp":0.027},{"cx":200,"cy":180,"len":110,"sp":-0.027}],"obs":[{"t":"c","x":80,"y":290,"r":11},{"t":"c","x":320,"y":290,"r":11}],"df":8,"sc":0.8},{"sub":"⚠️トゲ登場！当たるとアウト","k":[200,550],"s":[200,95],"walls":[],"limit":5,"sp":[{"x":170,"y":290,"w":60,"h":60}],"df":1},{"sub":"⚠️左の壁はトゲだらけ","k":[320,540],"s":[80,110],"walls":[],"limit":5,"sp":[{"x":0,"y":200,"w":14,"h":240}],"df":2},{"sub":"⚠️トゲの島と普通の島","k":[200,550],"s":[200,95],"walls":[{"x":45,"y":200,"w":90,"h":70}],"limit":6,"sp":[{"x":265,"y":360,"w":90,"h":70}],"df":3},{"sub":"⚠️トゲの壁を回り込もう","k":[200,560],"s":[200,80],"walls":[],"limit":5,"sp":[{"x":150,"y":300,"w":100,"h":14}],"df":3},{"sub":"⚠️トゲが2か所","k":[200,560],"s":[200,80],"walls":[{"x":0,"y":430,"w":120,"h":16},{"x":280,"y":430,"w":120,"h":16}],"limit":6,"sp":[{"x":150,"y":300,"w":100,"h":14},{"x":40,"y":170,"w":80,"h":14},{"x":280,"y":170,"w":80,"h":14}],"df":4},{"sub":"🔄回転壁＋⚠️隅のトゲ","k":[200,560],"s":[200,85],"walls":[{"x":0,"y":350,"w":150,"h":16},{"x":250,"y":350,"w":150,"h":16}],"limit":5,"sp":[{"x":95,"y":150,"w":60,"h":24},{"x":245,"y":150,"w":60,"h":24}],"rw":[{"cx":200,"cy":455,"len":130,"sp":0.018}],"df":5},{"sub":"⚠️トゲの回廊・3段","k":[200,570],"s":[200,90],"walls":[],"limit":5,"sp":[{"x":0,"y":490,"w":230,"h":26},{"x":170,"y":340,"w":230,"h":26},{"x":0,"y":190,"w":230,"h":26}],"obs":[{"t":"c","x":315,"y":415,"r":13},{"t":"c","x":85,"y":265,"r":13}],"df":6},{"sub":"⚠️トゲの島と下の門","k":[200,575],"s":[200,90],"walls":[{"x":0,"y":430,"w":140,"h":16},{"x":260,"y":430,"w":140,"h":16},{"x":130,"y":50,"w":140,"h":14}],"limit":6,"sp":[{"x":0,"y":446,"w":110,"h":14},{"x":290,"y":446,"w":110,"h":14},{"x":150,"y":290,"w":100,"h":16},{"x":60,"y":170,"w":80,"h":14}],"obs":[{"t":"c","x":320,"y":340,"r":13}],"df":7},{"sub":"🔄回転壁＋⚠️トゲの門番","k":[200,560],"s":[200,85],"walls":[{"x":0,"y":370,"w":140,"h":16},{"x":260,"y":370,"w":140,"h":16}],"limit":5,"sp":[{"x":60,"y":170,"w":70,"h":24},{"x":270,"y":170,"w":70,"h":24}],"rw":[{"cx":200,"cy":370,"len":120,"sp":0.022}],"obs":[{"t":"t","x":200,"y":500,"r":15}],"df":7},{"sub":"⚠️🔄全部入り（小さいキャラ）","k":[200,575],"s":[200,80],"walls":[{"x":0,"y":470,"w":150,"h":14},{"x":250,"y":470,"w":150,"h":14}],"limit":7,"sp":[{"x":30,"y":340,"w":70,"h":24},{"x":300,"y":340,"w":70,"h":24}],"rw":[{"cx":200,"cy":470,"len":110,"sp":0.03},{"cx":200,"cy":250,"len":150,"sp":-0.026}],"obs":[{"t":"c","x":110,"y":390,"r":11},{"t":"c","x":290,"y":390,"r":11}],"df":8,"sc":0.8},{"sub":"🐌減速床登場！踏むとゆっくり","k":[200,540],"s":[200,110],"walls":[],"limit":4,"df":1,"d":[[200,320]]},{"sub":"🐌減速床をななめに","k":[70,540],"s":[330,110],"walls":[],"limit":4,"df":2,"d":[[200,320]]},{"sub":"🐌減速床と隙間の壁","k":[200,540],"s":[200,110],"walls":[{"x":0,"y":300,"w":140,"h":16},{"x":260,"y":300,"w":140,"h":16}],"limit":5,"df":3,"d":[[120,430],[280,200]]},{"sub":"🐌減速床が2つ","k":[200,560],"s":[200,80],"walls":[{"x":0,"y":315,"w":120,"h":16},{"x":280,"y":315,"w":120,"h":16}],"limit":5,"df":3,"d":[[140,400],[260,220]]},{"sub":"🐌減速で勢いをしぼろう","k":[200,560],"s":[110,110],"walls":[{"x":40,"y":200,"w":110,"h":16},{"x":250,"y":200,"w":110,"h":16},{"x":40,"y":60,"w":140,"h":14}],"limit":5,"d":[[150,330]],"obs":[{"t":"c","x":300,"y":300,"r":13}],"df":4},{"sub":"🐌減速ゲートを抜けよう","k":[200,560],"s":[330,80],"walls":[{"x":0,"y":400,"w":150,"h":16},{"x":250,"y":400,"w":150,"h":16},{"x":0,"y":210,"w":270,"h":16}],"limit":5,"d":[[200,400]],"obs":[{"t":"c","x":200,"y":290,"r":13},{"t":"c","x":90,"y":480,"r":12}],"df":5},{"sub":"🐌門を抜けて手前で減速","k":[200,560],"s":[120,70],"walls":[{"x":0,"y":380,"w":150,"h":16},{"x":250,"y":380,"w":150,"h":16},{"x":110,"y":200,"w":290,"h":16}],"limit":5,"d":[[200,380],[55,200]],"obs":[{"t":"c","x":200,"y":290,"r":14}],"df":6},{"sub":"🐌減速＋⚠️トゲと下の門","k":[110,570],"s":[300,95],"walls":[{"x":0,"y":460,"w":270,"h":16},{"x":120,"y":50,"w":170,"h":14}],"limit":6,"d":[[240,280],[325,240]],"sp":[{"x":300,"y":612,"w":80,"h":10}],"obs":[{"t":"c","x":150,"y":170,"r":13},{"t":"s","x":187,"y":347,"w":26,"h":26},{"t":"c","x":365,"y":180,"r":13}],"df":7},{"sub":"🐌減速ジグザグ","k":[90,570],"s":[90,85],"walls":[{"x":110,"y":460,"w":290,"h":16},{"x":0,"y":310,"w":150,"h":16},{"x":250,"y":310,"w":150,"h":16},{"x":0,"y":160,"w":290,"h":16}],"limit":5,"d":[[200,310]],"obs":[{"t":"c","x":330,"y":385,"r":13},{"t":"c","x":70,"y":230,"r":13},{"t":"c","x":200,"y":95,"r":13}],"df":7},{"sub":"🐌⚡🔄全部入り（小さいキャラ）","k":[200,580],"s":[200,80],"walls":[{"x":0,"y":480,"w":150,"h":14},{"x":250,"y":480,"w":150,"h":14},{"x":140,"y":330,"w":260,"h":14},{"x":0,"y":150,"w":260,"h":14}],"limit":6,"a":[[200,480]],"d":[[60,245],[105,245]],"sp":[{"x":60,"y":545,"w":90,"h":12},{"x":290,"y":55,"w":80,"h":12}],"rw":[{"cx":330,"cy":150,"len":90,"sp":0.02}],"obs":[{"t":"c","x":320,"y":400,"r":12}],"df":8,"sc":0.8},{"sub":"🌀ワープ盤登場！壁の向こうへ","k":[200,520],"s":[200,120],"walls":[{"x":0,"y":320,"w":400,"h":16}],"limit":4,"wps":[[200,455,200,150]],"df":1},{"sub":"🌀ワープで横の部屋へ","k":[90,520],"s":[310,120],"walls":[{"x":192,"y":0,"w":16,"h":640}],"limit":4,"wps":[[100,320,300,320]],"df":2},{"sub":"🌀ワープが2組！同じ色同士がつながってるよ","k":[60,560],"s":[340,80],"walls":[{"x":0,"y":420,"w":400,"h":14},{"x":0,"y":210,"w":400,"h":14}],"limit":6,"wps":[[80,520,80,320],[320,320,320,110]],"df":3},{"sub":"🌀ワープ＋🔄回転壁","k":[200,570],"s":[90,100],"walls":[{"x":0,"y":320,"w":400,"h":16},{"x":190,"y":0,"w":16,"h":190}],"limit":4,"wps":[[90,500,310,150]],"rw":[{"cx":200,"cy":460,"len":110,"sp":0.012}],"df":4,"obs":[{"t":"c","x":320,"y":560,"r":12}]},{"sub":"🌀ワープ＋🐌減速","k":[200,560],"s":[330,85],"walls":[{"x":0,"y":430,"w":270,"h":16},{"x":0,"y":250,"w":210,"h":16},{"x":190,"y":250,"w":210,"h":110},{"x":200,"y":0,"w":14,"h":170}],"limit":6,"d":[[140,370]],"wps":[[120,300,90,130]],"obs":[{"t":"c","x":90,"y":470,"r":12}],"df":5},{"sub":"🌀最終ステージ！全ギミック集合","k":[70,580],"s":[330,80],"walls":[{"x":0,"y":470,"w":150,"h":14},{"x":250,"y":470,"w":150,"h":14},{"x":0,"y":380,"w":400,"h":14},{"x":0,"y":200,"w":270,"h":14}],"limit":6,"a":[[200,470]],"d":[[200,425]],"sp":[{"x":300,"y":545,"w":80,"h":12}],"rw":[{"cx":335,"cy":200,"len":100,"sp":0.02}],"wps":[[80,425,320,300]],"obs":[{"t":"c","x":200,"y":290,"r":13}],"df":6},{"sub":"🌀ワープ＋⚠️トゲの合わせ技","k":[320,570],"s":[330,80],"walls":[{"x":0,"y":430,"w":400,"h":16},{"x":190,"y":430,"w":14,"h":115},{"x":200,"y":0,"w":14,"h":110}],"limit":5,"sp":[{"x":250,"y":520,"w":90,"h":14},{"x":300,"y":180,"w":70,"h":14}],"wps":[[110,500,90,110]],"obs":[{"t":"c","x":120,"y":580,"r":13}],"df":6},{"sub":"🔄回転壁＋🐌減速床","k":[200,570],"s":[200,85],"walls":[{"x":0,"y":400,"w":135,"h":16},{"x":265,"y":400,"w":135,"h":16},{"x":110,"y":170,"w":180,"h":16}],"limit":5,"d":[[200,290]],"rw":[{"cx":200,"cy":400,"len":100,"sp":0.024}],"obs":[{"t":"c","x":200,"y":480,"r":13},{"t":"c","x":330,"y":90,"r":13}],"df":5},{"sub":"⚡🔄⚠️全部入りの関門","k":[70,560],"s":[330,100],"walls":[{"x":0,"y":320,"w":280,"h":16}],"limit":6,"a":[[200,180]],"sp":[{"x":60,"y":140,"w":70,"h":24},{"x":240,"y":470,"w":70,"h":24}],"rw":[{"cx":340,"cy":320,"len":110,"sp":0.026}],"obs":[{"t":"c","x":120,"y":470,"r":13}],"df":7},{"sub":"🌀最終関門への前哨戦（小さいキャラ）","k":[70,580],"s":[330,80],"walls":[{"x":0,"y":200,"w":400,"h":16},{"x":0,"y":380,"w":150,"h":14},{"x":250,"y":380,"w":150,"h":14}],"limit":5,"sp":[{"x":60,"y":300,"w":80,"h":12}],"rw":[{"cx":250,"cy":520,"len":100,"sp":-0.02}],"wps":[[340,300,70,150]],"obs":[{"t":"c","x":160,"y":470,"r":12}],"df":8,"sc":0.8},{"sub":"⏩動く床登場！乗ると運ばれるよ","k":[200,540],"s":[200,110],"walls":[],"limit":3,"cv":[{"x":150,"y":150,"w":100,"h":350,"dx":0,"dy":-1,"sp":2.6}],"df":1},{"sub":"⏩右へ運ぶベルト","k":[70,540],"s":[330,110],"walls":[],"limit":5,"cv":[{"x":60,"y":280,"w":280,"h":90,"dx":1,"dy":0,"sp":2.6}],"df":2},{"sub":"⏩ベルトの乗り継ぎ","k":[70,540],"s":[330,290],"walls":[{"x":200,"y":225,"w":144,"h":14},{"x":344,"y":225,"w":14,"h":120}],"limit":4,"cv":[{"x":40,"y":220,"w":90,"h":280,"dx":0,"dy":-1,"sp":2.6},{"x":40,"y":120,"w":300,"h":80,"dx":1,"dy":0,"sp":2.6}],"df":3},{"sub":"⏩下りベルトはじゃま者","k":[200,540],"s":[200,110],"walls":[],"limit":4,"cv":[{"x":160,"y":150,"w":80,"h":340,"dx":0,"dy":1,"sp":2.4}],"df":4,"obs":[{"t":"c","x":90,"y":320,"r":12},{"t":"c","x":310,"y":320,"r":12}]},{"sub":"⏩ベルト＋⚠️トゲ","k":[130,560],"s":[330,85],"walls":[{"x":170,"y":460,"w":230,"h":16},{"x":0,"y":300,"w":95,"h":16},{"x":165,"y":300,"w":75,"h":16},{"x":180,"y":140,"w":220,"h":16}],"limit":5,"sp":[{"x":250,"y":380,"w":80,"h":14},{"x":40,"y":120,"w":60,"h":12}],"cv":[{"x":95,"y":180,"w":70,"h":250,"dx":0,"dy":-1,"sp":3}],"obs":[{"t":"c","x":300,"y":220,"r":13}],"df":5},{"sub":"⏩最終ステージ！ベルトコンベア大作戦","k":[60,580],"s":[340,70],"walls":[{"x":110,"y":280,"w":290,"h":16},{"x":0,"y":150,"w":310,"h":16}],"limit":5,"sp":[{"x":150,"y":545,"w":90,"h":12},{"x":120,"y":90,"w":80,"h":12}],"rw":[{"cx":200,"cy":215,"len":110,"sp":0.02}],"wps":[[350,560,60,200]],"cv":[{"x":40,"y":300,"w":64,"h":260,"dx":0,"dy":-1,"sp":3.2},{"x":318,"y":150,"w":64,"h":130,"dx":0,"dy":-1,"sp":3}],"obs":[{"t":"c","x":200,"y":480,"r":13},{"t":"c","x":150,"y":200,"r":12}],"df":8,"sc":0.8},{"sub":"🚪はじめての開閉壁","k":[200,545],"s":[200,120],"walls":[{"x":0,"y":320,"w":110,"h":16},{"x":290,"y":320,"w":110,"h":16}],"sd":[{"x":110,"y":320,"w":180,"h":16,"dir":"h","period":4800,"phase":0}],"limit":4,"df":1},{"sub":"🚪ななめのドア","k":[320,555],"s":[140,110],"walls":[{"x":0,"y":300,"w":55,"h":16},{"x":225,"y":300,"w":175,"h":16}],"sd":[{"x":55,"y":300,"w":170,"h":16,"dir":"h","period":4600,"phase":600}],"limit":5,"df":2},{"sub":"🚪2つのドア","k":[200,565],"s":[200,85],"walls":[{"x":0,"y":435,"w":120,"h":16},{"x":280,"y":435,"w":120,"h":16},{"x":0,"y":225,"w":120,"h":16},{"x":280,"y":225,"w":120,"h":16}],"sd":[{"x":120,"y":435,"w":160,"h":16,"dir":"h","period":4000,"phase":0},{"x":120,"y":225,"w":160,"h":16,"dir":"h","period":4000,"phase":2000}],"limit":5,"df":3},{"sub":"🚪たてのドア","k":[85,430],"s":[315,180],"walls":[{"x":192,"y":0,"w":16,"h":235},{"x":192,"y":405,"w":16,"h":235}],"sd":[{"x":192,"y":235,"w":16,"h":170,"dir":"v","period":4000,"phase":0}],"limit":4,"df":3},{"sub":"🚪タイミングを見て","k":[200,560],"s":[115,100],"walls":[{"x":0,"y":345,"w":105,"h":16},{"x":295,"y":345,"w":105,"h":16}],"sd":[{"x":105,"y":345,"w":190,"h":16,"dir":"h","period":3800,"phase":300}],"obs":[{"t":"c","x":90,"y":470,"r":12},{"t":"t","x":310,"y":470,"r":15}],"limit":4,"df":4},{"sub":"🚪隅のトゲに注意","k":[200,560],"s":[130,140],"walls":[{"x":0,"y":300,"w":130,"h":16},{"x":270,"y":300,"w":130,"h":16},{"x":60,"y":55,"w":150,"h":14}],"sd":[{"x":130,"y":300,"w":140,"h":16,"dir":"h","period":3400,"phase":0}],"sp":[{"x":300,"y":38,"w":72,"h":12}],"obs":[{"t":"c","x":200,"y":475,"r":13},{"t":"c","x":120,"y":385,"r":12}],"limit":5,"df":5},{"sub":"🚪交互のドア","k":[200,560],"s":[200,105],"walls":[{"x":0,"y":320,"w":45,"h":16},{"x":155,"y":320,"w":90,"h":16},{"x":355,"y":320,"w":45,"h":16}],"sd":[{"x":45,"y":320,"w":110,"h":16,"dir":"h","period":2800,"phase":0},{"x":245,"y":320,"w":110,"h":16,"dir":"h","period":2800,"phase":1400}],"obs":[{"t":"c","x":200,"y":205,"r":13},{"t":"c","x":95,"y":435,"r":12},{"t":"c","x":305,"y":435,"r":12}],"limit":5,"df":6},{"sub":"🚪回る壁とドア","k":[200,570],"s":[200,90],"walls":[{"x":0,"y":385,"w":120,"h":16},{"x":280,"y":385,"w":120,"h":16}],"sd":[{"x":120,"y":385,"w":160,"h":16,"dir":"h","period":2800,"phase":400}],"rw":[{"cx":200,"cy":205,"len":190,"sp":0.032}],"obs":[{"t":"c","x":90,"y":485,"r":12},{"t":"t","x":310,"y":485,"r":15},{"t":"c","x":200,"y":300,"r":12},{"t":"c","x":120,"y":140,"r":12},{"t":"c","x":280,"y":140,"r":12}],"limit":5,"df":7},{"sub":"🚪3連ドア","k":[200,580],"s":[200,70],"walls":[{"x":0,"y":475,"w":130,"h":16},{"x":270,"y":475,"w":130,"h":16},{"x":0,"y":325,"w":130,"h":16},{"x":270,"y":325,"w":130,"h":16},{"x":0,"y":175,"w":130,"h":16},{"x":270,"y":175,"w":130,"h":16}],"sd":[{"x":130,"y":475,"w":140,"h":16,"dir":"h","period":2800,"phase":0},{"x":130,"y":325,"w":140,"h":16,"dir":"h","period":2800,"phase":933},{"x":130,"y":175,"w":140,"h":16,"dir":"h","period":2800,"phase":1866}],"limit":5,"df":7},{"sub":"🚪開閉壁の総仕上げ（小さいキャラ）","k":[200,575],"s":[200,80],"walls":[{"x":0,"y":405,"w":100,"h":16},{"x":300,"y":405,"w":100,"h":16},{"x":0,"y":215,"w":140,"h":16},{"x":260,"y":215,"w":140,"h":16}],"sd":[{"x":100,"y":405,"w":200,"h":16,"dir":"h","period":2800,"phase":0},{"x":140,"y":215,"w":120,"h":16,"dir":"h","period":2800,"phase":1400}],"sp":[{"x":28,"y":38,"w":72,"h":12},{"x":300,"y":38,"w":72,"h":12}],"obs":[{"t":"c","x":90,"y":500,"r":12},{"t":"t","x":310,"y":500,"r":15},{"t":"s","x":187,"y":297,"w":26,"h":26}],"limit":6,"df":8,"sc":0.8},{"sub":"🔘はじめてのボタン","k":[200,560],"s":[200,130],"walls":[{"x":0,"y":300,"w":140,"h":16},{"x":260,"y":300,"w":140,"h":16},{"x":140,"y":300,"w":120,"h":16,"g":0}],"btn":[{"x":200,"y":435,"g":0}],"limit":4,"df":1},{"sub":"🔘右下のボタン","k":[80,560],"s":[200,120],"walls":[{"x":0,"y":320,"w":140,"h":16},{"x":260,"y":320,"w":140,"h":16},{"x":140,"y":320,"w":120,"h":16,"g":0}],"btn":[{"x":330,"y":470,"g":0}],"limit":5,"df":2},{"sub":"🔘左下のボタン","k":[330,560],"s":[200,110],"walls":[{"x":0,"y":450,"w":150,"h":16},{"x":250,"y":450,"w":150,"h":16},{"x":0,"y":280,"w":120,"h":16},{"x":280,"y":280,"w":120,"h":16},{"x":120,"y":280,"w":160,"h":16,"g":0}],"btn":[{"x":70,"y":545,"g":0}],"limit":6,"df":3},{"sub":"🔘下へ打って開ける","k":[200,345],"s":[120,110],"walls":[{"x":0,"y":240,"w":130,"h":16},{"x":270,"y":240,"w":130,"h":16},{"x":130,"y":240,"w":140,"h":16,"g":0}],"btn":[{"x":140,"y":545,"g":0}],"limit":5,"df":3},{"sub":"🔘2つのボタン","k":[70,560],"s":[200,100],"walls":[{"x":0,"y":435,"w":140,"h":16},{"x":260,"y":435,"w":140,"h":16},{"x":140,"y":435,"w":120,"h":16,"g":0},{"x":0,"y":230,"w":140,"h":16},{"x":260,"y":230,"w":140,"h":16},{"x":140,"y":230,"w":120,"h":16,"g":1}],"btn":[{"x":330,"y":545,"g":0},{"x":70,"y":335,"g":1}],"obs":[{"t":"c","x":200,"y":545,"r":12}],"limit":6,"df":4},{"sub":"🔘ボタンとドア","k":[330,560],"s":[200,100],"walls":[{"x":0,"y":460,"w":130,"h":16},{"x":270,"y":460,"w":130,"h":16},{"x":130,"y":460,"w":140,"h":16,"g":0},{"x":0,"y":240,"w":120,"h":16},{"x":280,"y":240,"w":120,"h":16}],"btn":[{"x":200,"y":550,"g":0}],"sd":[{"x":120,"y":240,"w":160,"h":16,"dir":"h","period":3800,"phase":0}],"obs":[{"t":"c","x":120,"y":350,"r":12}],"limit":5,"df":5},{"sub":"🔘トゲを避けてボタン","k":[200,560],"s":[290,90],"walls":[{"x":0,"y":200,"w":140,"h":16},{"x":260,"y":200,"w":140,"h":16},{"x":140,"y":200,"w":120,"h":16,"g":0}],"btn":[{"x":110,"y":320,"g":0}],"sp":[{"x":298,"y":470,"w":72,"h":14}],"obs":[{"t":"s","x":187,"y":407,"w":26,"h":26}],"limit":5,"df":6},{"sub":"🔘回る壁と2つのボタン","k":[200,570],"s":[200,95],"walls":[{"x":0,"y":440,"w":140,"h":16},{"x":260,"y":440,"w":140,"h":16},{"x":140,"y":440,"w":120,"h":16,"g":0},{"x":0,"y":210,"w":140,"h":16},{"x":260,"y":210,"w":140,"h":16},{"x":140,"y":210,"w":120,"h":16,"g":1}],"btn":[{"x":70,"y":545,"g":0},{"x":330,"y":320,"g":1}],"rw":[{"cx":200,"cy":330,"len":140,"sp":0.024}],"obs":[{"t":"c","x":90,"y":480,"r":12},{"t":"t","x":310,"y":480,"r":15}],"limit":5,"df":7},{"sub":"🔘ワープの先のボタン","k":[200,540],"s":[110,270],"walls":[{"x":0,"y":320,"w":400,"h":16},{"x":0,"y":210,"w":150,"h":16},{"x":250,"y":210,"w":150,"h":16},{"x":150,"y":210,"w":100,"h":16,"g":0}],"btn":[{"x":70,"y":80,"g":0}],"wps":[[90,470,330,120]],"obs":[{"t":"c","x":200,"y":120,"r":12}],"limit":5,"df":7},{"sub":"🔘ボタンの総仕上げ（小さいキャラ）","k":[80,560],"s":[200,70],"walls":[{"x":0,"y":460,"w":130,"h":16},{"x":270,"y":460,"w":130,"h":16},{"x":130,"y":460,"w":140,"h":16,"g":0},{"x":0,"y":300,"w":120,"h":16},{"x":280,"y":300,"w":120,"h":16},{"x":0,"y":150,"w":140,"h":16},{"x":260,"y":150,"w":140,"h":16},{"x":140,"y":150,"w":120,"h":16,"g":1}],"btn":[{"x":330,"y":550,"g":0},{"x":70,"y":220,"g":1}],"sd":[{"x":120,"y":300,"w":160,"h":16,"dir":"h","period":3000,"phase":600}],"sp":[{"x":28,"y":38,"w":72,"h":12},{"x":300,"y":38,"w":72,"h":12}],"obs":[{"t":"c","x":200,"y":390,"r":12},{"t":"t","x":120,"y":530,"r":15}],"limit":6,"df":8,"sc":0.8},{"sub":"🏐はじめてのバウンド壁","k":[200,560],"s":[320,110],"walls":[],"bw":[{"x":60,"y":475,"w":180,"h":16}],"limit":4,"df":1},{"sub":"🏐左のバウンド壁","k":[300,545],"s":[320,115],"walls":[{"x":180,"y":300,"w":220,"h":16}],"bw":[{"x":36,"y":180,"w":16,"h":220}],"limit":3,"df":2},{"sub":"🏐天井バウンド","k":[330,560],"s":[120,555],"walls":[{"x":30,"y":460,"w":130,"h":16},{"x":260,"y":460,"w":16,"h":180}],"bw":[{"x":120,"y":50,"w":220,"h":16}],"limit":5,"df":3},{"sub":"🏐トゲを跳び越えて","k":[200,570],"s":[110,115],"walls":[],"bw":[{"x":110,"y":480,"w":170,"h":16}],"sp":[{"x":130,"y":320,"w":140,"h":16}],"limit":4,"df":3},{"sub":"🏐2つのバウンド壁","k":[330,470],"s":[330,100],"walls":[{"x":180,"y":320,"w":220,"h":16}],"bw":[{"x":140,"y":560,"w":160,"h":16},{"x":30,"y":240,"w":16,"h":200}],"sp":[{"x":310,"y":560,"w":60,"h":12}],"obs":[{"t":"c","x":255,"y":430,"r":12},{"t":"c","x":250,"y":150,"r":13},{"t":"c","x":200,"y":250,"r":12}],"limit":4,"df":4},{"sub":"🏐ベルトを跳び越えて","k":[200,560],"s":[200,95],"walls":[{"x":280,"y":540,"w":90,"h":16}],"bw":[{"x":140,"y":600,"w":120,"h":16}],"cv":[{"x":0,"y":418,"w":400,"h":100,"dx":1,"dy":1,"sp":3.2}],"obs":[{"t":"c","x":120,"y":180,"r":12},{"t":"c","x":300,"y":180,"r":12}],"limit":5,"df":5},{"sub":"🏐左上へバウンド","k":[230,545],"s":[75,105],"walls":[{"x":340,"y":470,"w":16,"h":110}],"bw":[{"x":180,"y":600,"w":140,"h":16}],"cv":[{"x":0,"y":422,"w":400,"h":100,"dx":1,"dy":1,"sp":3.2}],"obs":[{"t":"c","x":170,"y":120,"r":12},{"t":"c","x":345,"y":380,"r":13}],"limit":5,"df":6},{"sub":"🏐バウンドとドア","k":[200,560],"s":[200,90],"walls":[{"x":0,"y":215,"w":120,"h":16},{"x":280,"y":215,"w":120,"h":16},{"x":330,"y":470,"w":16,"h":110}],"sd":[{"x":120,"y":215,"w":160,"h":16,"dir":"h","period":3200,"phase":500}],"bw":[{"x":140,"y":600,"w":120,"h":16}],"cv":[{"x":0,"y":408,"w":400,"h":106,"dx":1,"dy":1,"sp":3.2}],"obs":[{"t":"c","x":90,"y":520,"r":12},{"t":"c","x":310,"y":520,"r":12}],"limit":5,"df":7},{"sub":"🏐すき間へバウンド","k":[110,545],"s":[320,100],"walls":[{"x":0,"y":195,"w":170,"h":16},{"x":285,"y":195,"w":115,"h":16},{"x":260,"y":40,"w":16,"h":50}],"bw":[{"x":60,"y":600,"w":120,"h":16}],"cv":[{"x":0,"y":420,"w":400,"h":100,"dx":-1,"dy":1,"sp":3.2}],"obs":[{"t":"c","x":120,"y":330,"r":12},{"t":"t","x":320,"y":545,"r":15}],"limit":5,"df":7},{"sub":"🏐バウンド壁の総仕上げ（小さいキャラ）","k":[200,560],"s":[200,85],"walls":[{"x":0,"y":180,"w":130,"h":16},{"x":270,"y":180,"w":130,"h":16},{"x":330,"y":480,"w":16,"h":100}],"sd":[{"x":130,"y":180,"w":140,"h":16,"dir":"h","period":3000,"phase":800}],"bw":[{"x":140,"y":600,"w":120,"h":16}],"cv":[{"x":0,"y":424,"w":400,"h":100,"dx":1,"dy":1,"sp":3.2}],"sp":[{"x":28,"y":38,"w":72,"h":12},{"x":300,"y":38,"w":72,"h":12}],"obs":[{"t":"c","x":90,"y":520,"r":12},{"t":"t","x":310,"y":520,"r":15},{"t":"c","x":200,"y":240,"r":12}],"limit":6,"df":8,"sc":0.8},{"sub":"🔘🚪⚡⏩ボタン→ドア→加速","k":[200,565],"s":[200,80],"walls":[{"x":0,"y":400,"w":140,"h":16},{"x":260,"y":400,"w":140,"h":16},{"x":140,"y":400,"w":120,"h":16,"g":0},{"x":0,"y":330,"w":130,"h":16},{"x":270,"y":330,"w":130,"h":16}],"btn":[{"x":65,"y":540,"g":0}],"a":[[200,285]],"cv":[{"x":0,"y":150,"w":400,"h":100,"dx":0,"dy":1,"sp":3.2}],"sd":[{"x":130,"y":330,"w":140,"h":16,"dir":"h","period":4200,"phase":0}],"obs":[{"t":"c","x":320,"y":480,"r":12},{"t":"t","x":90,"y":480,"r":14},{"t":"c","x":120,"y":270,"r":11},{"t":"c","x":285,"y":275,"r":11}],"limit":6,"df":6},{"sub":"⚡⏩🌀🔘加速→ワープ→ボタン","k":[200,565],"s":[200,80],"walls":[{"x":0,"y":300,"w":400,"h":16},{"x":0,"y":140,"w":140,"h":16},{"x":260,"y":140,"w":140,"h":16},{"x":140,"y":124,"w":120,"h":48,"g":0}],"a":[[200,565]],"cv":[{"x":0,"y":430,"w":400,"h":110,"dx":0,"dy":1,"sp":3.2}],"wps":[[200,400,90,240]],"btn":[{"x":310,"y":240,"g":0}],"rw":[{"cx":200,"cy":250,"len":120,"sp":0.016}],"obs":[{"t":"c","x":120,"y":370,"r":12},{"t":"t","x":300,"y":375,"r":14},{"t":"c","x":50,"y":160,"r":10}],"limit":5,"df":7},{"sub":"🏐⏩🌀🐌🔘バウンド→ワープ→ボタン","k":[110,545],"s":[320,60],"walls":[{"x":0,"y":445,"w":166,"h":16},{"x":300,"y":445,"w":100,"h":16},{"x":0,"y":295,"w":400,"h":16},{"x":150,"y":295,"w":16,"h":150},{"x":300,"y":295,"w":16,"h":150},{"x":0,"y":120,"w":180,"h":16},{"x":335,"y":120,"w":65,"h":16},{"x":180,"y":120,"w":155,"h":16,"g":0}],"bw":[{"x":10,"y":600,"w":320,"h":16,"pow":1.7}],"cv":[{"x":166,"y":311,"w":134,"h":134,"dx":0,"dy":1,"sp":3.5}],"wps":[[233,370,335,240]],"d":[[200,225]],"btn":[{"x":155,"y":208,"g":0}],"sp":[{"x":25,"y":88,"w":44,"h":12}],"obs":[{"t":"c","x":300,"y":520,"r":12},{"t":"c","x":45,"y":268,"r":11}],"limit":5,"df":7},{"sub":"🚪🌀🔘🔄ドア→ワープ→ボタン","k":[200,570],"s":[200,55],"walls":[{"x":0,"y":440,"w":130,"h":16},{"x":270,"y":440,"w":130,"h":16},{"x":0,"y":310,"w":400,"h":16},{"x":0,"y":140,"w":140,"h":16},{"x":260,"y":140,"w":140,"h":16},{"x":140,"y":140,"w":120,"h":16,"g":0}],"sd":[{"x":130,"y":440,"w":140,"h":16,"dir":"h","period":4000,"phase":0}],"wps":[[200,375,85,240]],"btn":[{"x":320,"y":245,"g":0}],"rw":[{"cx":200,"cy":100,"len":120,"sp":0.02}],"obs":[{"t":"c","x":110,"y":500,"r":12},{"t":"t","x":300,"y":505,"r":14},{"t":"c","x":200,"y":275,"r":12}],"limit":5,"df":8},{"sub":"⏩🐌🔘🚪⚡ベルト→ボタン→加速","k":[330,602],"s":[120,85],"walls":[{"x":0,"y":430,"w":60,"h":16},{"x":200,"y":430,"w":200,"h":16},{"x":60,"y":430,"w":140,"h":16,"g":0},{"x":0,"y":330,"w":190,"h":16},{"x":370,"y":330,"w":30,"h":16}],"cv":[{"x":90,"y":545,"w":250,"h":35,"dx":-1,"dy":0,"sp":1.8},{"x":0,"y":250,"w":400,"h":50,"dx":0,"dy":1,"sp":1.1}],"d":[[280,585]],"btn":[{"x":95,"y":562,"g":0}],"sd":[{"x":190,"y":330,"w":180,"h":16,"dir":"h","period":4800,"phase":900}],"a":[[255,300],[150,270]],"sp":[{"x":335,"y":200,"w":55,"h":14},{"x":290,"y":470,"w":80,"h":14}],"obs":[{"t":"c","x":370,"y":605,"r":11},{"t":"t","x":60,"y":610,"r":14},{"t":"c","x":345,"y":265,"r":11}],"limit":6,"df":8},{"sub":"🌀🔘⚡🚪🔄ワープ→加速→ドア","k":[200,570],"s":[200,55],"walls":[{"x":0,"y":460,"w":400,"h":16},{"x":0,"y":300,"w":250,"h":16},{"x":350,"y":300,"w":50,"h":16},{"x":250,"y":300,"w":100,"h":16,"g":0},{"x":0,"y":160,"w":230,"h":16},{"x":390,"y":160,"w":10,"h":16}],"wps":[[200,520,200,390]],"btn":[{"x":330,"y":390,"g":0}],"a":[[290,380]],"cv":[{"x":0,"y":195,"w":400,"h":100,"dx":0,"dy":1,"sp":3.2}],"sd":[{"x":230,"y":160,"w":160,"h":16,"dir":"h","period":4000,"phase":800}],"rw":[{"cx":200,"cy":120,"len":110,"sp":0.017}],"obs":[{"t":"c","x":90,"y":520,"r":12},{"t":"t","x":310,"y":525,"r":14},{"t":"c","x":90,"y":360,"r":12},{"t":"c","x":345,"y":255,"r":10},{"t":"c","x":80,"y":110,"r":11}],"limit":5,"df":9},{"sub":"⚡⏩🐌🔘🚪加速→減速→ボタン","k":[200,575],"s":[90,55],"walls":[{"x":0,"y":170,"w":120,"h":16},{"x":280,"y":170,"w":120,"h":16},{"x":120,"y":170,"w":160,"h":16,"g":0},{"x":0,"y":110,"w":60,"h":16},{"x":220,"y":110,"w":180,"h":16}],"a":[[200,520]],"cv":[{"x":0,"y":390,"w":400,"h":120,"dx":0,"dy":1,"sp":3.2}],"d":[[200,360]],"sp":[{"x":150,"y":250,"w":100,"h":14}],"btn":[{"x":70,"y":235,"g":0}],"sd":[{"x":60,"y":110,"w":160,"h":16,"dir":"h","period":3600,"phase":400}],"obs":[{"t":"c","x":90,"y":520,"r":12},{"t":"t","x":315,"y":525,"r":14},{"t":"c","x":330,"y":350,"r":12},{"t":"c","x":215,"y":140,"r":11}],"limit":5,"df":9},{"sub":"🏐⏩🌀🔘バウンド読みの関門","k":[90,380],"s":[120,55],"walls":[{"x":0,"y":430,"w":230,"h":16},{"x":0,"y":170,"w":400,"h":16},{"x":190,"y":0,"w":16,"h":170,"g":0},{"x":252,"y":186,"w":16,"h":80},{"x":310,"y":80,"w":90,"h":14}],"bw":[{"x":240,"y":470,"w":160,"h":16,"pow":1.6}],"cv":[{"x":250,"y":225,"w":150,"h":105,"dx":0,"dy":1,"sp":7}],"wps":[[308,238,370,150]],"btn":[{"x":318,"y":140,"g":0}],"sp":[{"x":0,"y":225,"w":240,"h":14},{"x":238,"y":225,"w":14,"h":90}],"obs":[{"t":"c","x":200,"y":500,"r":12},{"t":"t","x":335,"y":545,"r":14},{"t":"c","x":262,"y":300,"r":10}],"limit":6,"df":9},{"sub":"🔘🔘🚪🏐⏩ボタン2段とバウンド","k":[200,575],"s":[200,25],"walls":[{"x":0,"y":455,"w":140,"h":16},{"x":260,"y":455,"w":140,"h":16},{"x":140,"y":455,"w":120,"h":16,"g":0},{"x":0,"y":360,"w":130,"h":16},{"x":280,"y":360,"w":120,"h":16},{"x":130,"y":360,"w":150,"h":16,"g":1},{"x":0,"y":290,"w":120,"h":16},{"x":280,"y":290,"w":120,"h":16},{"x":0,"y":215,"w":120,"h":16},{"x":280,"y":215,"w":120,"h":16}],"btn":[{"x":70,"y":545,"g":0},{"x":320,"y":380,"g":1}],"sd":[{"x":120,"y":290,"w":160,"h":16,"dir":"h","period":3800,"phase":1400},{"x":120,"y":215,"w":160,"h":16,"dir":"h","period":3800,"phase":700}],"bw":[{"x":230,"y":440,"w":80,"h":16,"pow":1.6}],"cv":[{"x":0,"y":30,"w":400,"h":90,"dx":0,"dy":1,"sp":5.2}],"obs":[{"t":"c","x":290,"y":575,"r":12},{"t":"t","x":300,"y":500,"r":14},{"t":"c","x":55,"y":333,"r":10},{"t":"c","x":90,"y":262,"r":11},{"t":"c","x":330,"y":180,"r":11}],"limit":6,"df":9},{"sub":"🧩⚡🌀🔘🚪🏐全部入りの総仕上げ","k":[200,580],"s":[75,20],"sc":0.8,"walls":[{"x":0,"y":300,"w":400,"h":16},{"x":0,"y":165,"w":140,"h":16},{"x":260,"y":165,"w":140,"h":16},{"x":140,"y":165,"w":120,"h":16,"g":0},{"x":0,"y":78,"w":100,"h":16},{"x":275,"y":78,"w":125,"h":16},{"x":0,"y":94,"w":16,"h":71}],"btn":[{"x":320,"y":200,"g":0}],"a":[[200,500]],"cv":[{"x":0,"y":320,"w":400,"h":140,"dx":0,"dy":1,"sp":5.5},{"x":0,"y":0,"w":400,"h":75,"dx":0,"dy":1,"sp":4.2}],"wps":[[200,325,255,275]],"sd":[{"x":100,"y":70,"w":175,"h":32,"dir":"h","period":3400,"phase":500}],"bw":[{"x":150,"y":235,"w":90,"h":16,"pow":1.7}],"rw":[],"obs":[{"t":"c","x":120,"y":545,"r":12},{"t":"t","x":90,"y":470,"r":13},{"t":"c","x":90,"y":255,"r":11},{"t":"c","x":330,"y":45,"r":10},{"t":"c","x":330,"y":130,"r":10}],"limit":5,"df":9},{"sub":"🔘🚪🌀⚡🔘ボタン2段とドア","k":[200,575],"s":[200,60],"walls":[{"x":0,"y":470,"w":140,"h":16},{"x":260,"y":470,"w":140,"h":16},{"x":140,"y":470,"w":120,"h":16,"g":0},{"x":0,"y":390,"w":130,"h":16},{"x":270,"y":390,"w":130,"h":16},{"x":0,"y":310,"w":400,"h":16},{"x":0,"y":160,"w":150,"h":16},{"x":250,"y":160,"w":150,"h":16},{"x":150,"y":160,"w":100,"h":16,"g":1}],"btn":[{"x":70,"y":545,"g":0},{"x":80,"y":250,"g":1}],"a":[[200,250]],"sd":[{"x":130,"y":390,"w":140,"h":16,"dir":"h","period":3400,"phase":0}],"wps":[[200,350,320,250]],"obs":[{"t":"c","x":200,"y":520,"r":12},{"t":"t","x":300,"y":430,"r":14},{"t":"c","x":200,"y":270,"r":11},{"t":"c","x":320,"y":120,"r":11}],"limit":5,"df":8},{"sub":"⚡⏩🌀🏐🚪加速→ワープ→バウンド","k":[200,575],"s":[200,20],"walls":[{"x":0,"y":330,"w":400,"h":16},{"x":0,"y":180,"w":120,"h":16},{"x":280,"y":180,"w":120,"h":16}],"a":[[200,520]],"cv":[{"x":0,"y":400,"w":400,"h":110,"dx":0,"dy":1,"sp":3.2},{"x":0,"y":40,"w":400,"h":125,"dx":0,"dy":1,"sp":3.2}],"wps":[[200,370,90,275]],"bw":[{"x":140,"y":314,"w":120,"h":16,"pow":1.5}],"sd":[{"x":120,"y":180,"w":160,"h":16,"dir":"h","period":3200,"phase":0}],"obs":[{"t":"c","x":120,"y":460,"r":11},{"t":"t","x":300,"y":465,"r":13},{"t":"c","x":320,"y":270,"r":11},{"t":"c","x":100,"y":110,"r":11}],"limit":5,"df":8},{"sub":"🔘🚪🚪⚡⏩逆位相ドア2枚","k":[200,580],"s":[200,50],"walls":[{"x":0,"y":470,"w":140,"h":16},{"x":260,"y":470,"w":140,"h":16},{"x":140,"y":470,"w":120,"h":16,"g":0},{"x":0,"y":380,"w":130,"h":16},{"x":270,"y":380,"w":130,"h":16},{"x":0,"y":290,"w":130,"h":16},{"x":270,"y":290,"w":130,"h":16}],"btn":[{"x":330,"y":545,"g":0}],"sd":[{"x":130,"y":380,"w":140,"h":16,"dir":"h","period":3000,"phase":0},{"x":130,"y":290,"w":140,"h":16,"dir":"h","period":3000,"phase":1500}],"a":[[200,255]],"cv":[{"x":0,"y":170,"w":400,"h":100,"dx":0,"dy":1,"sp":4.2}],"obs":[{"t":"c","x":90,"y":520,"r":12},{"t":"t","x":200,"y":430,"r":13},{"t":"c","x":90,"y":340,"r":11},{"t":"c","x":310,"y":335,"r":11},{"t":"c","x":120,"y":215,"r":11}],"limit":6,"df":9},{"sub":"🏐⏩🌀🔘🔄バウンド→ワープ→ボタン","k":[90,480],"s":[90,60],"walls":[{"x":0,"y":440,"w":230,"h":16},{"x":0,"y":250,"w":400,"h":16},{"x":190,"y":0,"w":16,"h":250,"g":0},{"x":230,"y":446,"w":16,"h":50},{"x":240,"y":266,"w":16,"h":34}],"bw":[{"x":170,"y":430,"w":140,"h":16,"pow":1.5}],"cv":[{"x":250,"y":270,"w":150,"h":130,"dx":-1,"dy":1,"sp":3.2}],"wps":[[285,280,330,180]],"btn":[{"x":255,"y":155,"g":0}],"rw":[{"cx":95,"cy":125,"len":130,"sp":0.028}],"obs":[{"t":"c","x":200,"y":520,"r":12},{"t":"t","x":150,"y":380,"r":14},{"t":"c","x":120,"y":340,"r":11},{"t":"c","x":350,"y":200,"r":11},{"t":"c","x":290,"y":165,"r":11}],"limit":6,"df":9},{"sub":"🔘⚡🐌🔘🚪減速キャッチと2段ボタン","k":[200,580],"s":[330,60],"walls":[{"x":0,"y":480,"w":140,"h":16},{"x":260,"y":480,"w":140,"h":16},{"x":140,"y":480,"w":120,"h":16,"g":0},{"x":0,"y":140,"w":220,"h":16},{"x":320,"y":140,"w":80,"h":16},{"x":220,"y":140,"w":100,"h":16,"g":1},{"x":0,"y":95,"w":240,"h":16},{"x":360,"y":95,"w":40,"h":16}],"btn":[{"x":65,"y":555,"g":0},{"x":85,"y":175,"g":1}],"a":[[200,435]],"cv":[{"x":0,"y":325,"w":400,"h":100,"dx":0,"dy":1,"sp":3.2}],"d":[[200,285]],"sp":[{"x":180,"y":205,"w":55,"h":14}],"sd":[{"x":240,"y":95,"w":120,"h":16,"dir":"h","period":4600,"phase":0}],"obs":[{"t":"c","x":200,"y":520,"r":12},{"t":"t","x":310,"y":520,"r":13},{"t":"c","x":90,"y":350,"r":11},{"t":"c","x":330,"y":350,"r":11},{"t":"c","x":200,"y":120,"r":11}],"limit":8,"df":9},{"sub":"🌀⏩🐌🔘🌀🔄ワープ2回とベルト","k":[200,580],"s":[200,55],"walls":[{"x":0,"y":490,"w":400,"h":16},{"x":0,"y":290,"w":150,"h":16},{"x":250,"y":290,"w":150,"h":16},{"x":150,"y":290,"w":100,"h":16,"g":0},{"x":0,"y":200,"w":400,"h":16}],"wps":[[200,535,90,420],[200,240,200,150]],"cv":[{"x":0,"y":330,"w":290,"h":60,"dx":1,"dy":0,"sp":3.6}],"d":[[330,360]],"btn":[{"x":345,"y":360,"g":0}],"rw":[{"cx":200,"cy":110,"len":130,"sp":0.034}],"obs":[{"t":"c","x":140,"y":530,"r":12},{"t":"t","x":320,"y":430,"r":13},{"t":"c","x":140,"y":255,"r":11},{"t":"c","x":90,"y":150,"r":11},{"t":"c","x":310,"y":150,"r":11}],"limit":6,"df":9},{"sub":"🚪🏐⏩🌀🔘ドア→バウンド→ワープ","k":[200,605],"s":[255,55],"walls":[{"x":0,"y":560,"w":130,"h":16},{"x":270,"y":560,"w":130,"h":16},{"x":0,"y":390,"w":170,"h":16},{"x":285,"y":390,"w":115,"h":16},{"x":0,"y":240,"w":400,"h":16},{"x":190,"y":0,"w":16,"h":240,"g":0},{"x":0,"y":100,"w":150,"h":16},{"x":250,"y":100,"w":150,"h":16},{"x":150,"y":92,"w":200,"h":32,"g":1},{"x":320,"y":30,"w":16,"h":60}],"sd":[{"x":130,"y":560,"w":140,"h":16,"dir":"h","period":4200,"phase":0}],"bw":[{"x":140,"y":450,"w":120,"h":16,"pow":1.5}],"cv":[{"x":170,"y":290,"w":130,"h":100,"dx":0,"dy":1,"sp":5.5}],"wps":[[225,260,80,160]],"btn":[{"x":80,"y":150,"g":0},{"x":310,"y":155,"g":1}],"obs":[{"t":"c","x":90,"y":540,"r":12},{"t":"t","x":310,"y":545,"r":13},{"t":"c","x":340,"y":465,"r":11},{"t":"c","x":140,"y":200,"r":11},{"t":"c","x":260,"y":200,"r":11}],"limit":6,"df":9},{"sub":"⚡⏩🚪🌀🏐🔄全部連結の大連鎖","k":[200,580],"s":[200,35],"walls":[{"x":0,"y":340,"w":130,"h":16},{"x":270,"y":340,"w":130,"h":16},{"x":0,"y":280,"w":400,"h":16}],"a":[[200,525]],"cv":[{"x":0,"y":405,"w":400,"h":110,"dx":0,"dy":1,"sp":3.2},{"x":0,"y":120,"w":400,"h":100,"dx":0,"dy":1,"sp":3.4}],"sd":[{"x":130,"y":340,"w":140,"h":16,"dir":"h","period":2800,"phase":600}],"wps":[[200,310,90,255]],"bw":[{"x":140,"y":264,"w":120,"h":16,"pow":1.5}],"rw":[{"cx":200,"cy":85,"len":120,"sp":0.036}],"obs":[{"t":"c","x":90,"y":540,"r":12},{"t":"t","x":315,"y":545,"r":13},{"t":"c","x":110,"y":375,"r":11},{"t":"c","x":320,"y":245,"r":11},{"t":"c","x":100,"y":160,"r":11}],"limit":5,"df":9},{"sub":"🧩🔘⚡🌀🏐🔘複合ステージ最終章","k":[200,585],"s":[320,30],"sc":0.8,"walls":[{"x":0,"y":505,"w":140,"h":16},{"x":260,"y":505,"w":140,"h":16},{"x":140,"y":505,"w":120,"h":16,"g":0},{"x":120,"y":315,"w":160,"h":16},{"x":0,"y":240,"w":150,"h":16},{"x":250,"y":240,"w":150,"h":16},{"x":270,"y":0,"w":16,"h":60,"g":1}],"btn":[{"x":65,"y":565,"g":0},{"x":85,"y":45,"g":1}],"a":[[195,465]],"cv":[{"x":0,"y":350,"w":400,"h":110,"dx":0,"dy":1,"sp":3},{"x":0,"y":55,"w":400,"h":110,"dx":0,"dy":1,"sp":3.2}],"wps":[[215,340,120,270]],"bw":[{"x":150,"y":205,"w":110,"h":16,"pow":1.5}],"obs":[{"t":"c","x":205,"y":545,"r":12},{"t":"c","x":310,"y":560,"r":11},{"t":"t","x":330,"y":270,"r":13},{"t":"c","x":300,"y":180,"r":11},{"t":"c","x":120,"y":100,"r":10}],"limit":10,"df":9},{"sub":"🧱壊せる壁登場！勢いよくぶつけよう","k":[200,520],"s":[200,120],"walls":[],"brk":[{"x":0,"y":300,"w":400,"h":16}],"limit":3,"df":1},{"sub":"🧱障害物をかわして突進","k":[200,540],"s":[200,110],"walls":[],"brk":[{"x":0,"y":320,"w":400,"h":16}],"obs":[{"t":"c","x":200,"y":430,"r":14}],"limit":3,"df":2},{"sub":"🧱🧱壊せる壁が2枚","k":[200,560],"s":[200,90],"walls":[],"brk":[{"x":0,"y":400,"w":400,"h":16},{"x":0,"y":240,"w":400,"h":16}],"obs":[{"t":"c","x":120,"y":320,"r":12}],"limit":5,"df":3},{"sub":"🧱⚡⏩加速床で速度を作って突進","k":[200,570],"s":[200,100],"walls":[],"brk":[{"x":0,"y":290,"w":400,"h":16}],"cv":[{"x":0,"y":300,"w":400,"h":80,"dx":0,"dy":1,"sp":3.2}],"a":[[200,500]],"obs":[{"t":"t","x":320,"y":400,"r":13}],"limit":3,"df":3},{"sub":"🧱🏐⏩バウンドで勢いをつけて突進","k":[200,520],"s":[200,100],"walls":[],"brk":[{"x":0,"y":280,"w":400,"h":16}],"cv":[{"x":0,"y":320,"w":400,"h":50,"dx":0,"dy":1,"sp":2.7}],"bw":[{"x":110,"y":600,"w":180,"h":16,"pow":1.5}],"obs":[{"t":"c","x":110,"y":420,"r":12},{"t":"c","x":295,"y":420,"r":12}],"limit":3,"df":4},{"sub":"🧱⚠️壊した先のトゲに注意","k":[200,550],"s":[200,80],"walls":[],"brk":[{"x":0,"y":330,"w":400,"h":16}],"sp":[{"x":150,"y":180,"w":100,"h":14}],"obs":[{"t":"c","x":90,"y":430,"r":12},{"t":"t","x":310,"y":430,"r":13}],"limit":5,"df":5},{"sub":"🧱🔘⚡⏩ボタン→加速→突進","k":[200,560],"s":[200,90],"walls":[{"x":0,"y":450,"w":140,"h":16},{"x":260,"y":450,"w":140,"h":16},{"x":140,"y":450,"w":120,"h":16,"g":0}],"brk":[{"x":0,"y":240,"w":400,"h":16}],"cv":[{"x":0,"y":260,"w":400,"h":45,"dx":0,"dy":1,"sp":2.6}],"btn":[{"x":80,"y":540,"g":0}],"a":[[200,425]],"obs":[{"t":"c","x":320,"y":500,"r":12},{"t":"c","x":120,"y":330,"r":11},{"t":"c","x":285,"y":330,"r":11}],"limit":5,"df":6},{"sub":"🧱⚡⏩🧱壊して再加速してもう1枚","k":[200,570],"s":[200,80],"walls":[],"brk":[{"x":0,"y":430,"w":400,"h":16},{"x":0,"y":220,"w":400,"h":16}],"cv":[{"x":0,"y":230,"w":400,"h":70,"dx":0,"dy":1,"sp":3.2}],"a":[[200,360]],"obs":[{"t":"c","x":110,"y":500,"r":12},{"t":"t","x":300,"y":500,"r":13},{"t":"c","x":120,"y":290,"r":11}],"limit":5,"df":7},{"sub":"🧱🚪⚡⏩ドアとベルトの先で突進","k":[200,560],"s":[200,70],"walls":[{"x":0,"y":450,"w":130,"h":16},{"x":270,"y":450,"w":130,"h":16}],"brk":[{"x":0,"y":180,"w":400,"h":16}],"sd":[{"x":130,"y":450,"w":140,"h":16,"dir":"h","period":3600,"phase":0}],"a":[[200,405],[200,235]],"cv":[{"x":0,"y":270,"w":400,"h":100,"dx":0,"dy":1,"sp":3.2},{"x":0,"y":190,"w":400,"h":42,"dx":0,"dy":1,"sp":3.2}],"obs":[{"t":"c","x":90,"y":520,"r":12},{"t":"t","x":310,"y":520,"r":13},{"t":"c","x":120,"y":320,"r":11}],"limit":5,"df":7},{"sub":"🧱🔘⚡⏩壊せる壁の総仕上げ","k":[200,585],"s":[200,50],"sc":0.8,"walls":[{"x":0,"y":500,"w":140,"h":16},{"x":260,"y":500,"w":140,"h":16},{"x":140,"y":500,"w":120,"h":16,"g":0}],"brk":[{"x":0,"y":240,"w":400,"h":16},{"x":0,"y":140,"w":400,"h":16}],"btn":[{"x":75,"y":565,"g":0}],"a":[[200,480],[195,330]],"cv":[{"x":0,"y":360,"w":400,"h":70,"dx":0,"dy":1,"sp":2.9}],"obs":[{"t":"c","x":205,"y":545,"r":12},{"t":"c","x":310,"y":560,"r":11},{"t":"c","x":120,"y":270,"r":11},{"t":"c","x":300,"y":190,"r":11}],"limit":5,"df":8}];
+
+
+// ========== 隠しステージ（0、-1、-2、-3） ==========
+// 星合計300以上で、ステージ選択を一番上（ステージ1の上）で10回連続オーバースクロールすると
+// ステージ0が出現。クリアするごとに-1、-2、-3が出現する。
+// ステージ0はユーザーの手描き構成図に基づく2画面構成（rooms＋warpsでワープ画面切り替え）。
+// ステージ-1は手描き構成図3枚に基づく3画面構成（向かい風 wind ギミック含む）。
+// ステージ-2も手描き構成図3枚に基づく3画面構成。-3は仮配置のまま「準備中」で、出現しても開始できない。
+const HIDDEN_STAGES=[{"sub":"隠しステージ0・ワープの向こう側","k":[80,560],"s":[325,520],"limit":10,"df":10,"rooms":[{"walls":[{"x":0,"y":470,"w":305,"h":56},{"x":0,"y":245,"w":235,"h":48}],"sp":[{"x":0,"y":231,"w":235,"h":14},{"x":0,"y":0,"w":300,"h":26}],"d":[[225,385]],"cv":[{"x":330,"y":100,"w":70,"h":540,"dx":0,"dy":-1,"sp":3.4}],"obs":[{"t":"s","x":255,"y":105,"w":26,"h":26}]},{"walls":[{"x":0,"y":170,"w":210,"h":16,"g":0},{"x":210,"y":170,"w":190,"h":16},{"x":260,"y":455,"w":140,"h":16}],"sd":[{"x":0,"y":138,"w":180,"h":16,"dir":"h","period":2400,"phase":0}],"dw":[{"x1":0,"y1":640,"x2":400,"y2":32,"w":16}],"dsp":[{"x1":0,"y1":640,"x2":388,"y2":50}],"btn":[{"x":318,"y":60,"g":0}],"bw":[{"x":310,"y":312,"w":76,"h":18},{"x":382,"y":470,"w":14,"h":170,"pow":1.55}],"brk":[{"x":260,"y":455,"w":16,"h":185}],"a":[[175,565]],"obs":[{"t":"s","x":112,"y":262,"w":24,"h":24},{"t":"t","x":135,"y":395,"r":15}]}],"warps":[{"a":[0,85,375],"b":[1,70,85],"label":"1"},{"a":[1,60,290],"b":[1,358,228],"label":"2"}]},{"sub":"隠しステージ-1・向かい風の回廊","k":[200,560],"s":[188,92],"limit":12,"df":11,"rooms":[{"sp":[{"x":0,"y":15,"w":14,"h":60},{"x":0,"y":215,"w":14,"h":60},{"x":0,"y":415,"w":14,"h":60},{"x":386,"y":75,"w":14,"h":60},{"x":386,"y":275,"w":14,"h":60},{"x":386,"y":475,"w":14,"h":60}],"rw":[{"cx":128,"cy":445,"len":140,"sp":0.014},{"cx":278,"cy":305,"len":140,"sp":-0.016},{"cx":128,"cy":165,"len":140,"sp":0.018}]},{"walls":[{"x":60,"y":195,"w":280,"h":16},{"x":60,"y":300,"w":280,"h":16},{"x":60,"y":375,"w":280,"h":16}],"d":[[230,248]],"cv":[{"x":60,"y":395,"w":340,"h":85,"dx":-1,"dy":0,"sp":6.8},{"x":0,"y":490,"w":400,"h":110,"dx":1,"dy":0,"sp":9.2}],"sp":[{"x":386,"y":460,"w":14,"h":180}],"obs":[{"t":"c","x":200,"y":150,"r":16}]},{"walls":[{"x":140,"y":0,"w":16,"h":190},{"x":140,"y":174,"w":111,"h":16},{"x":235,"y":0,"w":16,"h":104,"g":0},{"x":235,"y":196,"w":16,"h":234,"g":0},{"x":215,"y":430,"w":185,"h":16}],"wind":[{"x":0,"y":0,"w":140,"h":430,"ax":0,"ay":0.04},{"x":165,"y":330,"w":70,"h":240,"ax":0,"ay":0.04}],"btn":[{"x":70,"y":125,"g":0}],"a":[[330,110]],"d":[[168,480],[168,570]],"bw":[{"x":170,"y":600,"w":95,"h":16,"pow":1.5}],"rw":[{"cx":325,"cy":320,"len":120,"sp":0.026}],"sp":[{"x":0,"y":0,"w":140,"h":14},{"x":251,"y":104,"w":14,"h":92},{"x":290,"y":614,"w":110,"h":26},{"x":386,"y":446,"w":14,"h":168}]}],"warps":[{"a":[0,200,68],"b":[1,200,68],"label":"1"},{"a":[1,56,568],"b":[2,65,560],"label":"2"}]},{"sub":"隠しステージ-2・二重ドアの試練","k":[70,555],"s":[150,82],"limit":12,"df":12,"rooms":[{"walls":[{"x":0,"y":262,"w":128,"h":14},{"x":114,"y":140,"w":14,"h":136}],"sp":[{"x":0,"y":0,"w":400,"h":20}],"wind":[{"x":175,"y":0,"w":225,"h":310,"ax":0,"ay":0.07}],"a":[[345,370]],"bw":[{"x":150,"y":604,"w":180,"h":18,"pow":1.45}]},{"a":[[62,470],[62,385],[62,300]],"sp":[{"x":132,"y":260,"w":16,"h":380}],"brk":[{"x":148,"y":330,"w":252,"h":30},{"x":148,"y":375,"w":252,"h":30}],"rw":[{"cx":205,"cy":125,"len":150,"sp":0.02}],"bw":[{"x":250,"y":0,"w":150,"h":16,"pow":1.45}]},{"walls":[{"x":165,"y":300,"w":137,"h":16},{"x":302,"y":0,"w":16,"h":105},{"x":302,"y":105,"w":16,"h":85,"g":0},{"x":302,"y":190,"w":16,"h":110},{"x":130,"y":400,"w":160,"h":16}],"dw":[{"x1":14,"y1":0,"x2":190,"y2":302,"w":14},{"x1":14,"y1":640,"x2":130,"y2":400,"w":14},{"x1":130,"y1":400,"x2":60,"y2":640,"w":14},{"x1":290,"y1":400,"x2":350,"y2":555,"w":14}],"dsp":[{"x1":14,"y1":0,"x2":190,"y2":302},{"x1":14,"y1":640,"x2":130,"y2":400}],"sp":[{"x":0,"y":0,"w":14,"h":640}],"d":[[258,155]],"sd":[{"x":285,"y":392,"w":115,"h":16,"dir":"h","period":2200,"phase":0}],"rw":[{"cx":290,"cy":330,"len":110,"sp":0.024}],"btn":[{"x":200,"y":520,"g":0}]}],"warps":[{"a":[0,62,215],"b":[1,62,565],"label":"1"},{"a":[1,285,520],"b":[2,72,335],"label":"2"}]},{"sub":"隠しステージ-3","k":[200,565],"s":[200,85],"walls":[{"x":0,"y":460,"w":290,"h":16},{"x":110,"y":340,"w":290,"h":16},{"x":0,"y":220,"w":290,"h":16},{"x":110,"y":110,"w":290,"h":16}],"obs":[{"t":"t","x":200,"y":400,"r":15},{"t":"c","x":200,"y":280,"r":13},{"t":"t","x":200,"y":165,"r":15}],"limit":8,"df":12}];
+const HIDDEN_NUMS=[0,-1,-2,-3];
+// 準備中ステージ：出現してもプレイできない（テスト版・テスト版2でも同じ）。
+// 構図が決まったらここから外すだけで通常ステージに戻る。
+const COMING_SOON_STAGES=new Set([-3]);
+function isComingSoon(num){ return COMING_SOON_STAGES.has(num); }
+function stageData(num){ return num>=1 ? STAGES[num-1] : HIDDEN_STAGES[-num]; }
+// 隠しステージが一覧に表示されるか。未出現・未クリアの次ステージは一切表示しない。
+function hiddenVisible(num){
+  if(isTest()) return true; // テスト版は構図確認用に全表示
+  if(!save.hiddenUnlocked) return false;
+  if(num===0) return true;
+  return save.cleared.includes(num+1); // 1つ前をクリアしたら出現
+}
+
+// ========== 音（BGM＋効果音） ==========
+const bgm = new Audio('bgm.mp3');
+const seClear = new Audio('se_clear.mp3'); seClear.volume=0.95;
+const seFail = new Audio('se_fail.mp3'); seFail.volume=0.95;
+const seMakeout = new Audio('se_makeout.mp3'); seMakeout.volume=0.95;
+const seMakeout2 = new Audio('se_makeout2.mp3'); seMakeout2.volume=0.95;
+const seMakeout3 = new Audio('se_makeout3.mp3'); seMakeout3.volume=0.95;
+const seMakeout4 = new Audio('se_makeout4.mp3'); seMakeout4.volume=0.95;
+const seMakeout5 = new Audio('se_makeout5.mp3'); seMakeout5.volume=0.95;
+const seMakeouts = [seMakeout, seMakeout2, seMakeout3, seMakeout4, seMakeout5];
+const seBounce = new Audio('se_bounce.mp3'); seBounce.volume=0.9;
+const seAccel = new Audio('se_accel.mp3'); seAccel.volume=0.95;
+let lastBounceSEAt=0;
+let bounceBuf=null, bounceBufLoading=false, accelBuf=null;
+function playAccelSE(){
+  if(!soundOn) return;
+  if(accelBuf && audioCtx){
+    try{ const src=audioCtx.createBufferSource(); src.buffer=accelBuf; src.connect(seFileGain||seMaster||audioCtx.destination); src.start(); return; }catch(e){}
+  }
+  playSE(seAccel);
+}
+function playBounceSE(){
+  const n=performance.now(); if(n-lastBounceSEAt<50) return; lastBounceSEAt=n;
+  if(!soundOn) return;
+  if(bounceBuf && audioCtx){
+    try{ const src=audioCtx.createBufferSource(); src.buffer=bounceBuf; src.connect(seFileGain||seMaster||audioCtx.destination); src.start(); return; }catch(e){}
+  }
+  playSE(seBounce);
+}
+function obsHit(){ playBounceSE(); }
+function playSE(a){ if(!soundOn) return; try{ a.currentTime=0; a.play().catch(()=>{}); }catch(e){} }
+bgm.loop = true;
+// ===== 音量設定（BGM・効果音を別々に調整、保存される） =====
+const VOL_KEY = 'kocchiSocchiVolV1';
+let volBgm = 45, volSe = 90;
+try{ const v = JSON.parse(localStorage.getItem(VOL_KEY) || 'null'); if(v && typeof v.b==='number'){ volBgm=v.b; volSe=v.s; } }catch(e){}
+const BGM_MAX = 1/3; // BGMの最大音量は通常の3分の1まで
+let seMaster = null;
+let bgmGain = null, seFileGain = null, mediaRouted = false;
+function applyVolumes(){
+  bgm.volume = mediaRouted ? 1 : (volBgm/100)*BGM_MAX;
+  [seClear, seFail, ...seMakeouts, seBounce, seAccel].forEach(a=>{ a.volume = mediaRouted ? 1 : volSe/100; });
+  if(bgmGain) bgmGain.gain.value = (volBgm/100)*BGM_MAX;
+  if(seFileGain) seFileGain.gain.value = volSe/100;
+  if(seMaster) seMaster.gain.value = volSe/100;
+  document.querySelectorAll('.volBgm').forEach(el=>{ el.value = volBgm; });
+  document.querySelectorAll('.volSe').forEach(el=>{ el.value = volSe; });
+  document.querySelectorAll('.volBgmVal').forEach(el=>{ el.textContent = volBgm + '%'; });
+  document.querySelectorAll('.volSeVal').forEach(el=>{ el.textContent = volSe + '%'; });
+}
+function saveVolumes(){ try{ localStorage.setItem(VOL_KEY, JSON.stringify({b:volBgm, s:volSe})); }catch(e){} }
+applyVolumes();
+let soundOn = true;
+let bgmStarted = false;
+let audioCtx = null;
+function ensureAudio(){
+  if(!audioCtx){ try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(audioCtx && !seMaster){ seMaster = audioCtx.createGain(); seMaster.gain.value = volSe/100; seMaster.connect(audioCtx.destination); }
+  if(audioCtx && !mediaRouted){
+    try{
+      bgmGain = audioCtx.createGain(); bgmGain.gain.value = (volBgm/100)*BGM_MAX;
+      audioCtx.createMediaElementSource(bgm).connect(bgmGain);
+      bgmGain.connect(audioCtx.destination);
+      seFileGain = audioCtx.createGain(); seFileGain.gain.value = volSe/100;
+      seFileGain.connect(audioCtx.destination);
+      [seClear, seFail, ...seMakeouts, seBounce, seAccel].forEach(a=>{ try{ audioCtx.createMediaElementSource(a).connect(seFileGain); }catch(e){} });
+      mediaRouted = true;
+      applyVolumes();
+      if(!bounceBuf && !bounceBufLoading){
+        bounceBufLoading = true;
+        fetch('se_bounce.mp3').then(r=>r.arrayBuffer()).then(ab=>audioCtx.decodeAudioData(ab)).then(buf=>{ bounceBuf=buf; }).catch(()=>{});
+        fetch('se_accel.mp3').then(r=>r.arrayBuffer()).then(ab=>audioCtx.decodeAudioData(ab)).then(buf=>{ accelBuf=buf; }).catch(()=>{});
+      }
+    }catch(e){}
+  }
+  if(audioCtx && audioCtx.state==='suspended') audioCtx.resume();
+  if(soundOn && !bgmStarted){
+    bgm.play().then(()=>{ bgmStarted=true; }).catch(()=>{});
+  } else if(soundOn && bgm.paused && bgmStarted){
+    bgm.play().catch(()=>{});
+  }
+}
+function setSound(on){
+  soundOn = on;
+  document.getElementById('soundBtn').textContent = on ? '🔊' : '🔇';
+  const b2=document.getElementById('soundBtn2');
+  if(b2) b2.textContent = on ? '🔊 音：オン（タップでBGM開始）' : '🔇 音：オフ';
+  if(on){ ensureAudio(); } else { bgm.pause(); }
+}
+function tone(freq, dur, type='sine', vol=0.18, delay=0, slideTo=null){
+  if(!soundOn || !audioCtx) return;
+  const t0 = audioCtx.currentTime + delay;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t0);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0+dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0+0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+  o.connect(g); g.connect(seMaster || audioCtx.destination);
+  o.start(t0); o.stop(t0+dur+0.05);
+}
+document.querySelectorAll('.volBgm').forEach(el=>el.addEventListener('input',()=>{ volBgm=+el.value; applyVolumes(); saveVolumes(); }));
+document.querySelectorAll('.volSe').forEach(el=>el.addEventListener('input',()=>{ volSe=+el.value; applyVolumes(); saveVolumes(); playBounceSE(); }));
+function sfxLaunch(power){ tone(300, 0.22, 'sine', 0.15, 0, 300+power*55); }
+let lastBounceAt = 0;
+function sfxBounce(){
+  const now = performance.now();
+  if(now - lastBounceAt < 90) return;
+  lastBounceAt = now;
+  tone(520, 0.07, 'triangle', 0.10);
+}
+function sfxAccel(){ tone(500,0.25,'sawtooth',0.10,0,1400); }
+function sfxDecel(){ tone(700,0.3,'sine',0.14,0,180); }
+function sfxWarp(){ tone(300,0.35,'sine',0.18,0,1200); tone(1200,0.3,'sine',0.12,0.18,400); }
+function sfxButton(){ tone(880,0.07,'square',0.10); tone(1320,0.14,'sine',0.12,0.05); }
+function sfxSpike(){ tone(150,0.35,'sawtooth',0.22); tone(110,0.4,'sawtooth',0.18,0.08); }
+function sfxBreak(){
+  if(!soundOn) return;
+  ensureAudio(); if(!audioCtx) return;
+  try{
+    const dur=0.28, sr=audioCtx.sampleRate, buf=audioCtx.createBuffer(1,Math.floor(sr*dur),sr), d=buf.getChannelData(0);
+    for(let i=0;i<d.length;i++){ d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,1.5); }
+    const src=audioCtx.createBufferSource(); src.buffer=buf;
+    const f=audioCtx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=1000;
+    src.connect(f); f.connect(seMaster||audioCtx.destination); src.start();
+  }catch(e){}
+  tone(85,0.22,'triangle',0.25);
+}
+function doFail(msg){
+  if(simMode){ simHitSpike=true; failed=true; kocchi.vx=0; kocchi.vy=0; boostOn=false; return; }
+  if(failed||cleared) return;
+  failed=true; failReason='spike'; kocchi.vx=0; kocchi.vy=0; boostOn=false; playSE(seFail);
+  document.getElementById('failText').textContent=msg;
+  setTimeout(()=>document.getElementById('failOverlay').classList.add('show'),350);
+}
+function sfxClear(){
+  // キラキラ上昇アルペジオ＋和音
+  [523,659,784,1047].forEach((f,i)=>tone(f, 0.28, 'triangle', 0.20, i*0.09));
+  tone(1319, 0.5, 'sine', 0.20, 0.38);
+  tone(1568, 0.55, 'sine', 0.14, 0.42);
+  [523,659,784].forEach(f=>tone(f, 0.6, 'sine', 0.10, 0.4));
+}
+document.addEventListener('pointerdown', ensureAudio, {passive:true});
+
+// ========== 進行状況 ==========
+const SAVE_KEY='kocchiSocchiTest2bSaveV1';
+const FACE_LEGACY_MIGRATION=false; // テスト版2は星条件通りの解放状態にする
+const CUCUMBER_UNLIMITED=true; // テスト版2：キュウリだけ無限（全開放にはしない）
+// テスト版2：セーブが無い初回だけ、ステージ1〜100を★3クリア済み（星合計300）・
+// ステージ101まで開放の状態を種まきする。既存セーブは上書きしない。
+let save=(()=>{
+  const raw=localStorage.getItem(SAVE_KEY);
+  if(raw) return JSON.parse(raw);
+  const seeded={unlocked:101,cleared:[],stars:{},cucumber:3,face:'default'};
+  for(let n=1;n<=100;n++){ seeded.cleared.push(n); seeded.stars[n]=3; }
+  localStorage.setItem(SAVE_KEY,JSON.stringify(seeded));
+  return seeded;
+})();
+function persist(){ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }
+
+// ========== ヘルプアイテム・顔コレクション ==========
+function isTest(){ return typeof TEST_MODE!=='undefined' && TEST_MODE; }
+if(save.cucumber===undefined){
+  // 移行：旧アイテム在庫の合計をキュウリ数にする（新規セーブは3個）
+  save.cucumber=save.items?((save.items.plus||0)+(save.items.guide||0)+(save.items.mini||0)):3;
+  delete save.items;
+  persist();
+}
+if(!save.face) save.face='default';
+if(!save.stars) save.stars={};
+save.cleared.forEach(n=>{ if(!save.stars[n]) save.stars[n]=1; }); // 星データのないクリア済みは★1扱い（移行）
+function calcStars(used,limit){ if(used<=1||used<=limit-2) return 3; if(used===limit-1) return 2; return 1; }
+function totalStars(){ return Object.values(save.stars).reduce((a,b)=>a+(b||0),0); }
+function starStr(n){ return '★★★'.slice(0,n)+'☆☆☆'.slice(0,3-n); }
+selectedFaceId=save.face;
+const ITEM_NAMES={plus:'回数プラスワン',guide:'反射ガイド',mini:'ミニボディ'};
+const ITEM_PRICES={plus:2,guide:3,mini:1}; // キュウリ価格
+let itemGuide=false, itemMini=false;
+let failReason='shots';
+function sfxItem(){ tone(660,0.08,'sine',0.12); tone(990,0.14,'sine',0.12,0.06); }
+let stageItems={plus:false,guide:false,mini:false}; // このステージで有効なアイテム
+let popupStage=1;
+let popupItems={plus:false,guide:false,mini:false};
+function cucumberText(){ return CUCUMBER_UNLIMITED?'🥒×∞':'🥒×'+(save.cucumber||0); }
+function updateCukeText(){ const el=document.getElementById('cukeText'); if(el) el.textContent=cucumberText(); }
+function popupCost(){ return (popupItems.plus?ITEM_PRICES.plus:0)+(popupItems.guide?ITEM_PRICES.guide:0)+(popupItems.mini?ITEM_PRICES.mini:0); }
+function openStagePopup(num){
+  popupStage=num;
+  popupItems={plus:false,guide:false,mini:false};
+  renderPopup();
+  document.getElementById('stageModal').classList.add('show');
+}
+function renderPopup(){
+  const st=stageData(popupStage);
+  const comingSoon=isComingSoon(popupStage);
+  document.getElementById('popupTitle').textContent='STAGE '+popupStage;
+  document.getElementById('popupSub').textContent=comingSoon?st.sub+'（準備中）':st.sub;
+  const got=save.cleared.includes(popupStage)?starStr(save.stars[popupStage]||1):'未クリア';
+  document.getElementById('popupMeta').textContent=comingSoon
+    ? '準備中です。まだプレイできません'+(save.cleared.includes(popupStage)?' ・ '+got:'')
+    : diffLabel(st.df)+' ・ '+st.limit+'回まで ・ '+got;
+  const cost=popupCost();
+  document.getElementById('popupCuke').textContent=comingSoon
+    ? '準備中のため、アイテム交換はできません'
+    : '所持 '+cucumberText()+'　／　交換に必要な🥒 '+cost+'個';
+  document.querySelectorAll('.popup-item').forEach(b=>{
+    const k=b.dataset.item;
+    b.classList.toggle('selected',!comingSoon&&!!popupItems[k]);
+    b.disabled=comingSoon||(!popupItems[k]&&!CUCUMBER_UNLIMITED&&cost+ITEM_PRICES[k]>(save.cucumber||0));
+  });
+  const startBtn=document.getElementById('popupStart');
+  startBtn.textContent=comingSoon?'準備中':'スタート';
+  startBtn.disabled=comingSoon||(!CUCUMBER_UNLIMITED&&cost>(save.cucumber||0));
+}
+// 顔コレクション（そっちの顔）。星ゲット顔は全20種で、星30個ごとに1種ゲット（30〜600）。
+// シークレット顔（フラッシュ・サンタ）は星ではゲットできず、ひみつの暗号でのみゲットできる。
+const FACES=[
+  {id:'default',src:'socchi.png',name:'いつもの顔',need:0},
+  {id:'normal',src:'socchi_old.png',name:'フラッシュ',need:0,hidden:true}, // シークレット顔：本番では一覧に出さず、暗号FLASH4でゲット
+  {id:'face15',src:'face15.png',name:'サンタ',need:0,hidden:true}, // シークレット顔：本番では一覧に出さず、暗号XMAS25でゲット
+  {id:'face1',src:'face1.png',name:'レインボーメガネ',need:30},
+  {id:'face2',src:'face2.png',name:'ちょび丸メガネ',need:60},
+  {id:'face3',src:'face3.png',name:'劇画',need:90},
+  {id:'face4',src:'face4.png',name:'ケーキ帽子',need:120},
+  {id:'face5',src:'face5.png',name:'でかくちびる',need:150},
+  {id:'face6',src:'face6.png',name:'にっこり',need:180},
+  {id:'face7',src:'face7.png',name:'ドットヒゲ',need:210},
+  {id:'face8',src:'face8.png',name:'芽生え',need:240},
+  {id:'face9',src:'face9.png',name:'金髪',need:270},
+  {id:'face10',src:'face10.png',name:'リボン',need:300},
+  {id:'face11',src:'face11.png',name:'セピア',need:330},
+  {id:'face12',src:'face12.png',name:'ハートキャップ',need:360},
+  {id:'face13',src:'face13.png',name:'宇宙人',need:390},
+  {id:'face14',src:'face14.png',name:'トマト',need:420},
+  {id:'face20',src:'face20.png',name:'スライム',need:450},
+  {id:'face16',src:'face16.png',name:'おじいちゃん',need:480},
+  {id:'face17',src:'face17.png',name:'にゃんこ',need:510},
+  {id:'face18',src:'face18.png',name:'ガイコツ',need:540},
+  {id:'face19',src:'face19.png',name:'坊主',need:570},
+  {id:'face21',src:'face21.png',name:'サングラス',need:600},
+];
+const faceImgs={};
+FACES.forEach(f=>{
+  const im=new Image(); const rec={img:im,ok:false}; faceImgs[f.id]=rec;
+  im.onload=()=>{ rec.ok=true; if(save.face===f.id) socchiImg=im; const m=document.getElementById('faceModal'); if(m&&m.classList.contains('show')) renderFaceGrid(); };
+  im.onerror=()=>{ rec.ok=false; };
+  im.src=f.src;
+});
+// 顔の解放判定はここに集約。hidden（シークレット）顔は星では解放されず、
+// ひみつの暗号で save.secretFaces[f.id]=true が立ったときだけ解放・表示される。
+// サンタのように以前は星ゲットだった顔は、解放済み記録（unlockedFaces）が
+// 残っているセーブでは解放済みのままにする（取り上げない）。
+function faceUnlocked(f){
+  if(isTest()) return true;
+  if(f.hidden) return !!((save.secretFaces&&save.secretFaces[f.id])||(save.unlockedFaces&&save.unlockedFaces[f.id]));
+  // 一度ゲットした顔は save.unlockedFaces に記録され、条件が変わっても取り上げない
+  return !!(save.unlockedFaces&&save.unlockedFaces[f.id])||totalStars()>=f.need;
+}
+// 顔ゲット条件の変更（20星ごと→30星ごと、2026-12-13）の移行。
+// 本番セーブで旧条件（20星ごと）で解放済みだった顔は、解放済みとして記録して残す。
+// テスト版・テスト版2のセーブは星300個の種まき等で旧条件の解放を引き継がない
+// （テスト版2は星300で10種目まで解放、という新しい条件通りの状態にする）。
+if(!save.unlockedFaces){
+  save.unlockedFaces={};
+  if(FACE_LEGACY_MIGRATION){
+    const ts=totalStars();
+    // 対象は旧条件（20星ごと）の時代に星ゲットだった顔だけをidで明示する。
+    // 並び替えで解放状態がずれないよう、配列の位置では判定しない。
+    // サンタ（face15）はシークレット顔になったので移行では解放しない。
+    // スライム（face20）・坊主（face19）・サングラス（face21）も後から
+    // 追加した顔なので移行では解放しない。
+    const LEGACY_FACE_NEED={
+      face1:20,face2:40,face3:60,face4:80,face5:100,face6:120,face7:140,
+      face8:160,face9:180,face10:200,face11:220,face12:240,face13:260,
+      face14:280,face16:320,face17:340,face18:360
+    };
+    FACES.forEach(f=>{
+      const legacyNeed=LEGACY_FACE_NEED[f.id];
+      if(legacyNeed&&ts>=legacyNeed) save.unlockedFaces[f.id]=true;
+    });
+  }
+  persist();
+}
+// 現在の条件で解放済みの顔も記録しておく（将来また条件が変わっても取り上げないため）
+{
+  let changed=false;
+  FACES.forEach(f=>{
+    if(!f.hidden&&f.need>0&&totalStars()>=f.need&&!save.unlockedFaces[f.id]){
+      save.unlockedFaces[f.id]=true; changed=true;
+    }
+  });
+  if(changed) persist();
+}
+// 一覧に出すかどうか。未解放のシークレット顔はシルエットも含めて一切表示しない。
+function faceVisible(f){ return !f.hidden||faceUnlocked(f); }
+// 未解放の顔を選択中のセーブはいつもの顔に戻す（画像読み込み前に実行される）
+(function(){
+  const cur=FACES.find(f=>f.id===save.face);
+  if(!cur||!faceUnlocked(cur)){ save.face='default'; selectedFaceId='default'; persist(); }
+})();
+function applyFace(){
+  const rec=faceImgs[save.face];
+  if(rec&&rec.ok) socchiImg=rec.img;
+  else if(faceImgs.default&&faceImgs.default.ok) socchiImg=faceImgs.default.img;
+}
+function renderFaceGrid(){
+  const grid=document.getElementById('faceGrid'); if(!grid) return;
+  grid.innerHTML='';
+  FACES.forEach(f=>{
+    if(!faceVisible(f)) return;
+    const rec=faceImgs[f.id];
+    const ok=!!(rec&&rec.ok);
+    const unlocked=faceUnlocked(f);
+    const selected=save.face===f.id;
+    const cell=document.createElement('div');
+    cell.className='face-cell'+(selected?' selected':'')+(unlocked?'':' locked');
+    const status=selected?'選択中':(!unlocked?`あと★${f.need-totalStars()}でゲット`:'タップで選択');
+    const thumb=!unlocked?`<img class="face-thumb silhouette" src="${f.src}" alt="">`
+      :`<img class="face-thumb" src="${f.src}" alt="">`;
+    cell.innerHTML=thumb+`<div class="face-name">${unlocked?f.name:'？？？'}</div><div class="face-status">${status}</div>`;
+    if(unlocked&&!selected){
+      cell.addEventListener('click',()=>{ save.face=f.id; selectedFaceId=f.id; persist(); applyFace(); sfxItem(); renderFaceGrid(); });
+    }
+    grid.appendChild(cell);
+  });
+}
+
+// 新しい顔ゲット演出：集中線＋大きな顔＋紙吹雪の全画面ポップアップ。
+// 複数同時ゲットの場合はキューに入れて1つずつ順番に表示する。
+// 自動では消えず、閉じるボタンでのみ閉じる（背景タップ・誤タップで消えないように）。
+const faceGetQueue=[];
+// お披露目効果音：「ででーん！」（低音＋和音のインパクト）→「きらーん」（高音のキラキラ）。
+// tone() 経由なので効果音スライダーとミュート設定に従う。
+function sfxFanfare(){
+  ensureAudio();
+  // ででーん！：低音のドーン＋和音のジャーン
+  tone(65,0.7,'sine',0.30,0);            // 低音の芯（ティンパニっぽく）
+  tone(131,0.6,'sawtooth',0.13,0);       // C3
+  tone(196,0.6,'sawtooth',0.11,0);       // G3
+  tone(262,0.6,'triangle',0.18,0);       // C4
+  tone(330,0.55,'triangle',0.15,0.02);   // E4
+  tone(392,0.55,'triangle',0.15,0.02);   // G4
+  tone(523,0.5,'triangle',0.14,0.04);    // C5
+  // きらーん：高音アルペジオ＋グリッサンド
+  [1319,1568,2093,2637,3136].forEach((f,i)=>tone(f,0.35,'sine',0.11,0.28+i*0.08));
+  tone(1568,0.55,'sine',0.07,0.28,4186); // シャラーンと駆け上がる
+}
+function makeFaceConfetti(){
+  const box=document.getElementById('faceGetConfetti');
+  if(!box) return;
+  box.innerHTML='';
+  const colors=['#ff5a8a','#ffd60a','#3a86ff','#2ec4b6','#7048e8','#ff8fab','#ffffff'];
+  for(let i=0;i<42;i++){
+    const p=document.createElement('i');
+    const w=6+Math.random()*7;
+    p.style.left=(Math.random()*100)+'%';
+    p.style.width=w+'px';
+    p.style.height=(w*(0.5+Math.random()))+'px';
+    p.style.background=colors[i%colors.length];
+    p.style.animationDuration=(2.4+Math.random()*2.2)+'s';
+    p.style.animationDelay=(-Math.random()*3)+'s';
+    if(i%5===0) p.style.borderRadius='50%';
+    box.appendChild(p);
+  }
+}
+function showFaceGetPopup(face){
+  if(!face) return;
+  faceGetQueue.push(face);
+  const pop=document.getElementById('faceGetPopup');
+  if(pop&&!pop.classList.contains('show')) displayFaceGet();
+  else if(faceGetQueue.length>1){
+    // 表示中に追加されたらボタン表示を「つぎへ」に更新する
+    const btn=document.getElementById('faceGetClose');
+    if(btn) btn.textContent='つぎへ ›';
+  }
+}
+function displayFaceGet(){
+  const pop=document.getElementById('faceGetPopup');
+  const face=faceGetQueue[0];
+  if(!pop||!face){ if(pop) pop.classList.remove('show'); return; }
+  const img=document.getElementById('faceGetImg');
+  if(img) img.src=face.src;
+  const nm=document.getElementById('faceGetName');
+  if(nm) nm.textContent='「'+face.name+'」';
+  const btn=document.getElementById('faceGetClose');
+  if(btn){
+    btn.textContent=faceGetQueue.length>1?'つぎへ ›':'閉じる';
+    // 表示直後の誤タップで閉じないよう、0.5秒だけボタンを無効化する
+    btn.disabled=true;
+    setTimeout(()=>{ btn.disabled=false; },500);
+  }
+  makeFaceConfetti();
+  pop.classList.remove('show'); void pop.offsetWidth; // アニメーションを最初から再生する
+  pop.classList.add('show');
+  sfxFanfare();
+}
+function closeFaceGetPopup(){
+  faceGetQueue.shift();
+  if(faceGetQueue.length>0){ displayFaceGet(); return; }
+  const pop=document.getElementById('faceGetPopup');
+  if(pop) pop.classList.remove('show');
+}
+(function(){
+  // 閉じるのはボタンだけ。背景・画面タップでは閉じない（誤タップで見逃さないため）
+  const btn=document.getElementById('faceGetClose');
+  if(btn) btn.addEventListener('click',closeFaceGetPopup);
+})();
+
+// ひみつの暗号：コード→報酬の対応表（将来コードを追加しやすい形）。同じ暗号は1回のみ使用可（save.usedCodesに記録）
+const SECRET_CODES={
+  'FLASH4':{type:'face',id:'normal',msg:'🎉 フラッシュをゲット！'},
+  'XMAS25':{type:'face',id:'face15',msg:'🎉 サンタをゲット！'},
+  '9RIDAY':{type:'cucumber',amount:12,msg:'🥒 キュウリの詰め合わせ12本ゲット！'},
+};
+// 全角英数字→半角、小文字→大文字、英数字以外は除去、最大6文字
+function normalizeSecretCode(s){
+  return String(s||'')
+    .replace(/[Ａ-Ｚａ-ｚ０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0))
+    .toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
+}
+(function(){
+  const btn=document.getElementById('secretBtn');
+  const modal=document.getElementById('secretModal');
+  const input=document.getElementById('secretCode');
+  const msg=document.getElementById('secretMsg');
+  const closeBtn=document.getElementById('secretClose');
+  if(!btn||!modal||!input) return;
+  btn.addEventListener('click',()=>{
+    input.value=''; msg.textContent='';
+    modal.classList.add('show');
+    if(input.focus) input.focus();
+  });
+  function close(){ modal.classList.remove('show'); input.value=''; msg.textContent=''; }
+  if(closeBtn) closeBtn.addEventListener('click',close);
+  modal.addEventListener('click',e=>{ if(e.target===modal) close(); });
+  function judge(){
+    const code=normalizeSecretCode(input.value);
+    input.value='';
+    if(!code) return;
+    const reward=SECRET_CODES[code];
+    if(!reward){
+      msg.textContent='ちがうみたい…';
+      input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake');
+      return;
+    }
+    save.usedCodes=save.usedCodes||[];
+    // 同じ暗号は1回のみ。顔が既に解放済み（旧セーブ・テスト版含む）の場合も使用済み扱い
+    const alreadyFace=reward.type==='face'&&(()=>{ const f=FACES.find(x=>x.id===reward.id); return f&&faceUnlocked(f); })();
+    if(save.usedCodes.includes(code)||alreadyFace){
+      if(!save.usedCodes.includes(code)){ save.usedCodes.push(code); persist(); }
+      msg.textContent='もう使った暗号だよ';
+      return;
+    }
+    save.usedCodes.push(code);
+    let gotFace=null;
+    if(reward.type==='face'){
+      save.secretFaces=save.secretFaces||{};
+      save.secretFaces[reward.id]=true;
+      gotFace=FACES.find(x=>x.id===reward.id)||null;
+      const m=document.getElementById('faceModal');
+      if(m&&m.classList.contains('show')) renderFaceGrid();
+    }else if(reward.type==='cucumber'){
+      save.cucumber=(save.cucumber||0)+(reward.amount||0);
+      updateCukeText();
+    }
+    persist();
+    if(gotFace){
+      // 顔ゲットは大きなポップアップ演出で見せる（入力画面は閉じる）
+      if(input.blur) input.blur();
+      close();
+      msg.textContent=reward.msg;
+      showFaceGetPopup(gotFace);
+    }else{
+      msg.textContent=reward.msg;
+      sfxItem();
+    }
+  }
+  function onInput(e){
+    if(e&&e.isComposing) return; // IME変換中は確定後に処理する
+    const v=normalizeSecretCode(input.value);
+    if(input.value!==v) input.value=v;
+    if(v.length===6) judge();
+  }
+  input.addEventListener('input',onInput);
+  input.addEventListener('compositionend',()=>onInput(null));
+  input.addEventListener('keydown',e=>{ if(e.key==='Enter') judge(); });
+})();
+
+// ========== ステージ選択 ==========
+const pathWrap=document.getElementById('pathWrap');
+const posPattern=['pos-c','pos-l','pos-c','pos-r','pos-c','pos-r','pos-c','pos-l'];
+function diffName(d){ return d>=12?'ムズ神':d===11?'地獄ムズ':d===10?'鬼ムズ':d===9?'激ムズ':''; }
+function diffLabel(d){ const n=diffName(d); return '難易度'+d+(n?'（'+n+'）':''); }
+function heartSVG(fill, stroke){
+  return `<svg viewBox="0 0 100 92"><path d="M50 84 C20 62 6 44 6 27 C6 12 17 4 29 4 C39 4 47 9 50 17 C53 9 61 4 71 4 C83 4 94 12 94 27 C94 44 80 62 50 84Z" fill="${fill}" stroke="${stroke}" stroke-width="3"/></svg>`;
+}
+function renderSelect(){
+  // 既存ノード削除（path-line以外）
+  pathWrap.querySelectorAll('.stage-node').forEach(n=>n.remove());
+  // 隠しステージ（出現済みのものだけ、ステージ1の上に -3→-2→-1→0 の順で表示）
+  [...HIDDEN_NUMS].reverse().forEach(num=>{
+    if(!hiddenVisible(num)) return;
+    const st=stageData(num);
+    const cleared=save.cleared.includes(num);
+    const comingSoon=isComingSoon(num);
+    const node=document.createElement('div');
+    node.className='stage-node pos-c';
+    const fill= comingSoon ? '#d9d9d9' : (cleared ? '#7048e8' : '#ffffff');
+    const stroke= comingSoon ? '#aaa' : '#7048e8';
+    const textColor= comingSoon ? '#888' : (cleared ? '#fff' : '#7048e8');
+    node.innerHTML=`
+      <button class="heart-btn hidden-stage ${comingSoon?'coming-soon':''} ${cleared?'cleared':''}" data-stage="${num}"${comingSoon?' aria-label="隠しステージ'+num+'（準備中）"':''}>
+        ${heartSVG(fill,stroke)}
+        <span class="heart-num" style="color:${textColor}">${num}<small>STAGE</small></span>
+        ${cleared&&!comingSoon?'<span class="clear-badge">CLEAR</span>':''}
+      </button>
+      ${cleared?`<span class="stage-stars"><i>${'★'.repeat(save.stars[num]||1)}</i><u>${'☆'.repeat(3-(save.stars[num]||1))}</u></span>`:''}
+      <span class="stage-label hidden-label ${comingSoon?'coming-soon-label':''}">${comingSoon?st.sub+' ・ 準備中':st.sub+' ・ '+st.limit+'回まで ・ '+diffLabel(st.df)}</span>`;
+    pathWrap.appendChild(node);
+  });
+  STAGES.forEach((st,i)=>{
+    const num=i+1;
+    const locked=num>save.unlocked;
+    const cleared=save.cleared.includes(num);
+    const node=document.createElement('div');
+    node.className='stage-node '+posPattern[i%posPattern.length];
+    const fill= locked ? '#d9d9d9' : (cleared ? '#ff5a8a' : '#ffffff');
+    const stroke= locked ? '#aaa' : '#ff5a8a';
+    const textColor= locked ? '#888' : (cleared ? '#fff' : '#ff5a8a');
+    node.innerHTML=`
+      <button class="heart-btn ${locked?'locked':''} ${cleared?'cleared':''}" data-stage="${num}" ${locked?'disabled':''}>
+        ${heartSVG(fill,stroke)}
+        <span class="heart-num" style="color:${textColor}">${locked?'🔒':num}<small>STAGE</small></span>
+        ${cleared?'<span class="clear-badge">CLEAR</span>':''}
+      </button>
+      ${cleared?`<span class="stage-stars"><i>${'★'.repeat(save.stars[num]||1)}</i><u>${'☆'.repeat(3-(save.stars[num]||1))}</u></span>`:''}
+      <span class="stage-label">${locked?'まだ遊べない':st.sub+' ・ '+st.limit+'回まで ・ '+diffLabel(st.df)}</span>`;
+    pathWrap.appendChild(node);
+  });
+  pathWrap.querySelectorAll('.heart-btn:not(.locked)').forEach(btn=>{
+    btn.addEventListener('click',()=>openStagePopup(parseInt(btn.dataset.stage)));
+  });
+  // 進捗は通常ステージのみ（分母129固定、隠しステージのクリアは分子に含めない）
+  const c=save.cleared.filter(n=>n>=1).length;
+  document.getElementById('progressFill').style.width=(c/STAGES.length*100)+'%';
+  document.getElementById('progressText').textContent=`${c}ステージクリア　★合計 ${totalStars()}　／　ステージ${save.unlocked}まで開放中`;
+  updateCukeText();
+}
+function showSelect(){
+  document.getElementById('gameScreen').style.display='none';
+  document.getElementById('selectScreen').style.display='flex';
+  renderSelect();
+}
+
+// ========== ゲーム本体 ==========
+const canvas=document.getElementById('gameCanvas');
+const ctx=canvas.getContext('2d');
+const W=400,H=640; let R=24; let charScale=1;
+const SHOT_COEF=0.122; // 引っ張り長さ→初速（最大初速15.86）
+const FRICTION=0.984; // 1フレームごとの減衰
+const STOP_SPEED=0.35; // これ未満で停止（這う時間を切る）
+const BOOST_MIN_SPEED=4; // ブースト状態を保てる最低速度（これ未満に落ちたら解除）
+let boostOn=false; // 加速床／バウンド壁で実際に速くなった状態。この間は速度10未満でも壊せる壁を一発で壊せる
+let currentStage=1, shots=0, cleared=false, failed=false, failTimer=null, shotLimit=3;
+let kocchi={x:200,y:520,vx:0,vy:0};
+let socchi={x:200,y:130};
+let walls=[];
+let gAccel=[], gDecel=[], gWarps=[], gSpikes=[], gRots=[], gConvs=[], gObs=[];
+let gDoors=[], gBtns=[], gBounces=[], gBreaks=[], gateState={}, stageStartMs=0;
+let gDiag=[], gDiagSpikes=[]; // 斜め壁・斜めトゲ
+let gWinds=[]; // 向かい風エリア {x,y,w,h,ax,ay}：中では毎フレーム (ax,ay) の加速がかかる
+// 複数画面（部屋）対応：roomsを持つステージはワープで画面が切り替わる。通常ステージは1部屋として扱う。
+let stageRooms=null, currentRoom=0, targetRoom=0, roomState=[], roomFadeUntil=0;
+let insideKeys=new Set(), warpReadyAt=0, warpArmed=true;
+// 反射ガイド用シミュレーション（実物理を仮想時間で回す）
+let simMode=false, simHitTarget=false, simHitSpike=false, simClock=0;
+function physNow(){ return performance.now()+simClock; }
+let particles=[];
+let dragging=false, dragStart=null, dragNow=null;
+let rafId=null;
+
+function fitCanvas(){
+  const wrap=document.getElementById('canvasWrap');
+  const availW=wrap.clientWidth-20, availH=wrap.clientHeight-20;
+  const scale=Math.min(availW/W, availH/H);
+  canvas.style.width=(W*scale)+'px';
+  canvas.style.height=(H*scale)+'px';
+}
+window.addEventListener('resize',fitCanvas);
+
+// 部屋（画面）のギミックをグローバルへ読み込む。ボタン・壊せる壁・ゲート・回転壁の状態は部屋ごとに保持する。
+function loadRoom(idx){
+  const room=stageRooms[idx];
+  walls=room.walls||[];
+  gAccel=room.a||[]; gDecel=room.d||[]; gSpikes=room.sp||[];
+  gRots=(room.rw||[]).map((r,i)=>({cx:r.cx,cy:r.cy,len:r.len,sp:r.sp,ang:(roomState[idx].rots&&roomState[idx].rots[i]!==undefined)?roomState[idx].rots[i]:i*0.9}));
+  gConvs=room.cv||[];
+  gObs=room.obs||[];
+  gDoors=room.sd||[];
+  gBtns=(room.btn||[]).map((b,i)=>({x:b.x,y:b.y,g:b.g,pressed:!!roomState[idx].pressed[i]}));
+  gBounces=room.bw||[];
+  gBreaks=(room.brk||[]).map((b,i)=>({x:b.x,y:b.y,w:b.w,h:b.h,broken:!!roomState[idx].broken[i]}));
+  gDiag=room.dw||[]; gDiagSpikes=room.dsp||[];
+  gWinds=room.wind||[];
+  gateState=roomState[idx].gate;
+}
+function syncRoomState(){
+  if(!stageRooms) return;
+  roomState[currentRoom].pressed=gBtns.map(b=>b.pressed);
+  roomState[currentRoom].broken=gBreaks.map(b=>b.broken);
+  roomState[currentRoom].rots=gRots.map(r=>r.ang);
+  roomState[currentRoom].gate=gateState;
+}
+function switchRoom(idx){
+  syncRoomState();
+  currentRoom=idx;
+  loadRoom(idx);
+  insideKeys=new Set(); // 画面が変わったらパネル判定をリセット
+  if(!simMode) roomFadeUntil=performance.now()+280; // 切り替えが分かる短いフェード
+}
+function startStage(num){
+  if(isComingSoon(num)){ showSelect(); return; } // 準備中ステージはどの経路からも開始できない
+  currentStage=num;
+  const st=stageData(num);
+  charScale = st.sc||1; R = Math.round(24*charScale);
+  kocchi={x:st.k[0],y:st.k[1],vx:0,vy:0};
+  socchi={x:st.s[0],y:st.s[1]};
+  stageRooms=st.rooms||[st];
+  targetRoom=(st.sRoom!==undefined)?st.sRoom:stageRooms.length-1;
+  roomState=stageRooms.map(()=>({pressed:[],broken:[],gate:{},rots:null}));
+  currentRoom=0; roomFadeUntil=0;
+  loadRoom(0);
+  // ワープ：通常ステージはwps（同一画面内）、複数画面ステージはwarps（部屋番号付き）
+  gWarps=st.warps
+    ? st.warps.map(w=>({ar:w.a[0],ax:w.a[1],ay:w.a[2],br:w.b[0],bx:w.b[1],by:w.b[2],label:w.label}))
+    : (st.wps||[]).map(w=>({ar:0,ax:w[0],ay:w[1],br:0,bx:w[2],by:w[3]}));
+  stageStartMs=performance.now();
+  insideKeys=new Set(); warpReadyAt=0; warpArmed=true; boostOn=false;
+  shots=0; cleared=false; failed=false; shotLimit=(st.limit||3)+(stageItems.plus?1:0); if(failTimer){clearTimeout(failTimer); failTimer=null;} particles=[];
+  itemGuide=stageItems.guide; itemMini=stageItems.mini; failReason='shots';
+  if(itemMini) R=Math.round(24*charScale*0.75);
+  dragging=false; dragStart=null; dragNow=null;
+  document.getElementById('stageTitle').textContent='STAGE '+num;
+  document.getElementById('stageSub').textContent=st.sub+'（'+diffLabel(st.df)+'）';
+  updateShotBadge();
+  document.getElementById('clearOverlay').classList.remove('show');
+  document.getElementById('failOverlay').classList.remove('show');
+  document.getElementById('makeoutFlash').classList.remove('show');
+  document.getElementById('selectScreen').style.display='none';
+  document.getElementById('gameScreen').style.display='flex';
+  fitCanvas();
+  if(rafId) cancelAnimationFrame(rafId);
+  loop();
+}
+
+function shotsLeft(){ return Math.max(0, shotLimit - shots); }
+function updateShotBadge(){
+  const b=document.getElementById('shotBadge');
+  const left=shotsLeft();
+  b.textContent='あと '+left+' 回';
+  b.classList.toggle('low', left===1);
+  b.classList.toggle('empty', left===0);
+}
+function isMoving(){ return Math.hypot(kocchi.vx,kocchi.vy)>STOP_SPEED; }
+
+
+// 開閉壁：開度0〜1（台形波：開静止35%→閉15%→閉静止35%→開15%）
+// 開閉スピードは全ステージ共通で早め（周期をDOOR_SPEED分の1に短縮）
+const DOOR_SPEED=1.6;
+function doorOpenAt(d,tMs){
+  const per=(d.period||3600)/DOOR_SPEED;
+  const u=(((tMs+(d.phase||0))%per)+per)%per/per;
+  let o;
+  if(u<0.35) o=1;
+  else if(u<0.50) o=1-(u-0.35)/0.15;
+  else if(u<0.85) o=0;
+  else o=(u-0.85)/0.15;
+  return o*o*(3-2*o);
+}
+function doorPanels(d,tMs){
+  const o=doorOpenAt(d,tMs);
+  if(d.dir==='v'){
+    const pl=(d.h/2)*(1-o);
+    return [{x:d.x,y:d.y,w:d.w,h:pl},{x:d.x,y:d.y+d.h-pl,w:d.w,h:pl}];
+  }
+  const pl=(d.w/2)*(1-o);
+  return [{x:d.x,y:d.y,w:pl,h:d.h},{x:d.x+d.w-pl,y:d.y,w:pl,h:d.h}];
+}
+// 矩形との衝突。rest<=1: 通常の反射（rest倍に減衰）／rest>1: バウンド壁（法線成分をrest倍に増幅、上限24）
+function hitRect(w,rest){
+  const nx=Math.max(w.x,Math.min(kocchi.x,w.x+w.w));
+  const ny=Math.max(w.y,Math.min(kocchi.y,w.y+w.h));
+  const dx=kocchi.x-nx, dy=kocchi.y-ny;
+  const d2=dx*dx+dy*dy;
+  if(d2>=R*R) return false;
+  let ox,oy;
+  if(d2>0.0001){ const d=Math.sqrt(d2); ox=dx/d; oy=dy/d; kocchi.x=nx+ox*R; kocchi.y=ny+oy*R; }
+  else {
+    const pl=kocchi.x-w.x, pr=w.x+w.w-kocchi.x, pt=kocchi.y-w.y, pb=w.y+w.h-kocchi.y;
+    const m=Math.min(pl,pr,pt,pb);
+    if(m===pl){ox=-1;oy=0;} else if(m===pr){ox=1;oy=0;} else if(m===pt){ox=0;oy=-1;} else {ox=0;oy=1;}
+    kocchi.x+=ox*(m+R); kocchi.y+=oy*(m+R);
+  }
+  const dot=kocchi.vx*ox+kocchi.vy*oy;
+  if(dot<0){
+    const spdBefore=Math.hypot(kocchi.vx,kocchi.vy);
+    playBounceSE();
+    if(rest<=1){ kocchi.vx-=2*dot*ox; kocchi.vy-=2*dot*oy; kocchi.vx*=rest; kocchi.vy*=rest; }
+    else {
+      const tx=-oy, ty=ox;
+      const vt=kocchi.vx*tx+kocchi.vy*ty;
+      kocchi.vx=ox*(-dot*rest)+tx*vt*0.98;
+      kocchi.vy=oy*(-dot*rest)+ty*vt*0.98;
+      const sp=Math.hypot(kocchi.vx,kocchi.vy);
+      if(sp>24){ kocchi.vx*=24/sp; kocchi.vy*=24/sp; }
+      // バウンド壁で実際に速くなったらブースト状態（壊せる壁を一発で壊せる）
+      if(Math.hypot(kocchi.vx,kocchi.vy)>spdBefore+0.01) boostOn=true;
+    }
+  }
+  return true;
+}
+const GATE_COLORS=['#ef476f','#06d6a0','#ffd166','#118ab2','#8338ec'];
+
+function physics(){
+  if(cleared||failed) return;
+  // 失敗判定：止まっていて残り0回
+  if(!simMode && shots>0 && shotsLeft()<=0 && !isMoving() && !dragging){
+    if(!failTimer){
+      failTimer=setTimeout(()=>{
+        if(!cleared && shotsLeft()<=0 && !isMoving()){
+          failed=true; failReason='shots'; playSE(seFail);
+          document.getElementById('failText').textContent=`ステージ${currentStage}は ${shotLimit} 回まででした。角度と強さを変えてみよう`;
+          document.getElementById('failOverlay').classList.add('show');
+        }
+        failTimer=null;
+      },450);
+    }
+  }
+  kocchi.x+=kocchi.vx; kocchi.y+=kocchi.vy;
+  kocchi.vx*=FRICTION; kocchi.vy*=FRICTION;
+  // ベルト上・風エリア内では停止判定で速度を消さない（ベルト／風の加速が停止しきい値に潰されるため）
+  const onBelt=gConvs.some(c=>kocchi.x>c.x&&kocchi.x<c.x+c.w&&kocchi.y>c.y&&kocchi.y<c.y+c.h);
+  const onWind=gWinds.some(wd=>kocchi.x>wd.x&&kocchi.x<wd.x+wd.w&&kocchi.y>wd.y&&kocchi.y<wd.y+wd.h);
+  if(!onBelt && !onWind && Math.hypot(kocchi.vx,kocchi.vy)<STOP_SPEED){ kocchi.vx=0; kocchi.vy=0; }
+  if(boostOn && Math.hypot(kocchi.vx,kocchi.vy)<BOOST_MIN_SPEED) boostOn=false; // 勢いが落ちたらブースト解除
+  // 外壁
+  if(kocchi.x<R){kocchi.x=R;if(kocchi.vx<0) playBounceSE();kocchi.vx=Math.abs(kocchi.vx)*0.92;}
+  if(kocchi.x>W-R){kocchi.x=W-R;if(kocchi.vx>0) playBounceSE();kocchi.vx=-Math.abs(kocchi.vx)*0.92;}
+  if(kocchi.y<R){kocchi.y=R;if(kocchi.vy<0) playBounceSE();kocchi.vy=Math.abs(kocchi.vy)*0.92;}
+  if(kocchi.y>H-R){kocchi.y=H-R;if(kocchi.vy>0) playBounceSE();kocchi.vy=-Math.abs(kocchi.vy)*0.92;}
+  // 内壁（円 vs 矩形）
+  for(const w of walls){
+    if(w.g!==undefined && gateState[w.g]!==undefined) continue; // 開いたゲートは非固体
+    const nx=Math.max(w.x,Math.min(kocchi.x,w.x+w.w));
+    const ny=Math.max(w.y,Math.min(kocchi.y,w.y+w.h));
+    const dx=kocchi.x-nx, dy=kocchi.y-ny;
+    const d2=dx*dx+dy*dy;
+    if(d2<R*R){
+      const d=Math.sqrt(d2)||0.001;
+      let ox=dx/d, oy=dy/d;
+      // 中心が矩形内の場合のフォールバック
+      if(d2===0){ ox=0; oy=-1; }
+      kocchi.x=nx+ox*R; kocchi.y=ny+oy*R;
+      const dot=kocchi.vx*ox+kocchi.vy*oy;
+      if(dot<0){ playBounceSE(); kocchi.vx-=2*dot*ox; kocchi.vy-=2*dot*oy; kocchi.vx*=0.92; kocchi.vy*=0.92; }
+    }
+  }
+
+  // 斜め壁（線分カプセル）：衝突・反射
+  for(const dw of gDiag){
+    const ex=dw.x2-dw.x1, ey=dw.y2-dw.y1, L2=ex*ex+ey*ey;
+    let tt=((kocchi.x-dw.x1)*ex+(kocchi.y-dw.y1)*ey)/L2; tt=Math.max(0,Math.min(1,tt));
+    const nx=dw.x1+ex*tt, ny=dw.y1+ey*tt;
+    const dx=kocchi.x-nx, dy=kocchi.y-ny, dd=Math.hypot(dx,dy), need=R+(dw.w||16)/2;
+    if(dd<need){
+      let ox,oy;
+      if(dd>0.001){ ox=dx/dd; oy=dy/dd; }
+      else { const L=Math.sqrt(L2)||1; ox=ey/L; oy=-ex/L; }
+      kocchi.x=nx+ox*need; kocchi.y=ny+oy*need;
+      const dot=kocchi.vx*ox+kocchi.vy*oy;
+      if(dot<0){ playBounceSE(); kocchi.vx-=2*dot*ox; kocchi.vy-=2*dot*oy; kocchi.vx*=0.92; kocchi.vy*=0.92; }
+    }
+  }
+
+  // 小さい障害物（丸・四角・三角）：当たるとはじかれる
+  for(const o of gObs){
+    if(o.t==='c'){
+      const dx=kocchi.x-o.x, dy=kocchi.y-o.y;
+      const need=R+o.r, d2=dx*dx+dy*dy;
+      if(d2<need*need && d2>0.0001){
+        const dd=Math.sqrt(d2), onx=dx/dd, ony=dy/dd;
+        kocchi.x=o.x+onx*need; kocchi.y=o.y+ony*need;
+        const odot=kocchi.vx*onx+kocchi.vy*ony;
+        if(odot<0){ kocchi.vx-=2*odot*onx; kocchi.vy-=2*odot*ony; kocchi.vx*=0.92; kocchi.vy*=0.92; obsHit(); }
+      }
+    } else if(o.t==='s'){
+      const nx=Math.max(o.x,Math.min(kocchi.x,o.x+o.w));
+      const ny=Math.max(o.y,Math.min(kocchi.y,o.y+o.h));
+      const dx=kocchi.x-nx, dy=kocchi.y-ny;
+      const d2=dx*dx+dy*dy;
+      if(d2<R*R){
+        const dd=Math.sqrt(d2)||0.001;
+        let onx=dx/dd, ony=dy/dd;
+        if(d2===0){ onx=0; ony=-1; }
+        kocchi.x=nx+onx*R; kocchi.y=ny+ony*R;
+        const odot=kocchi.vx*onx+kocchi.vy*ony;
+        if(odot<0){ kocchi.vx-=2*odot*onx; kocchi.vy-=2*odot*ony; kocchi.vx*=0.92; kocchi.vy*=0.92; obsHit(); }
+      }
+    } else if(o.t==='t'){
+      const vtx=[[o.x,o.y-o.r],[o.x-o.r*0.87,o.y+o.r*0.5],[o.x+o.r*0.87,o.y+o.r*0.5]];
+      const edges=[[vtx[0],vtx[1]],[vtx[1],vtx[2]],[vtx[2],vtx[0]]];
+      // 中心が三角形の内側にあるか（符号テスト）
+      const sgn=(ax,ay,bx,by,cx,cy)=>(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
+      const d1=sgn(vtx[0][0],vtx[0][1],vtx[1][0],vtx[1][1],kocchi.x,kocchi.y);
+      const d2s=sgn(vtx[1][0],vtx[1][1],vtx[2][0],vtx[2][1],kocchi.x,kocchi.y);
+      const d3=sgn(vtx[2][0],vtx[2][1],vtx[0][0],vtx[0][1],kocchi.x,kocchi.y);
+      const inside=((d1>0&&d2s>0&&d3>0)||(d1<0&&d2s<0&&d3<0));
+      for(const e of edges){
+        const ex=e[1][0]-e[0][0], ey=e[1][1]-e[0][1];
+        const L2=ex*ex+ey*ey;
+        let tt=((kocchi.x-e[0][0])*ex+(kocchi.y-e[0][1])*ey)/L2; tt=Math.max(0,Math.min(1,tt));
+        const nx=e[0][0]+ex*tt, ny=e[0][1]+ey*tt;
+        const dx=kocchi.x-nx, dy=kocchi.y-ny;
+        const dd2=dx*dx+dy*dy;
+        if(dd2<R*R){
+          let onx, ony;
+          if(inside){
+            // 内側に入り込んだ場合は重心→辺中点の外向きに押し出す
+            const mx=(e[0][0]+e[1][0])/2-o.x, my=(e[0][1]+e[1][1])/2-o.y;
+            const ml=Math.hypot(mx,my)||1; onx=mx/ml; ony=my/ml;
+          } else {
+            if(dd2<0.0001) continue;
+            const dd=Math.sqrt(dd2); onx=dx/dd; ony=dy/dd;
+          }
+          kocchi.x=nx+onx*R; kocchi.y=ny+ony*R;
+          const odot=kocchi.vx*onx+kocchi.vy*ony;
+          if(odot<0){ kocchi.vx-=2*odot*onx; kocchi.vy-=2*odot*ony; kocchi.vx*=0.92; kocchi.vy*=0.92; obsHit(); }
+        }
+      }
+    }
+  }
+
+  // ===== ギミック =====
+  // 回転壁：角度更新＋衝突（押される）
+  for(const r of gRots){
+    r.ang+=r.sp;
+    const dxu=Math.cos(r.ang), dyu=Math.sin(r.ang);
+    const hx=dxu*r.len/2, hy=dyu*r.len/2;
+    // 線分への最近点
+    const px=kocchi.x-r.cx, py=kocchi.y-r.cy;
+    let tt=(px*dxu+py*dyu)/(r.len/2); tt=Math.max(-1,Math.min(1,tt));
+    const nxp=r.cx+dxu*(r.len/2)*tt, nyp=r.cy+dyu*(r.len/2)*tt;
+    let ddx=kocchi.x-nxp, ddy=kocchi.y-nyp;
+    const dd=Math.hypot(ddx,ddy), need=R+8;
+    if(dd<need){
+      if(dd<0.01){ ddx=-dyu; ddy=dxu; } else { ddx/=dd; ddy/=dd; }
+      kocchi.x=nxp+ddx*need; kocchi.y=nyp+ddy*need;
+      const dot=kocchi.vx*ddx+kocchi.vy*ddy;
+      if(dot<0){ kocchi.vx-=2*dot*ddx; kocchi.vy-=2*dot*ddy; }
+      // 回転による押し出し（接点の接線速度）
+      const rx=nxp-r.cx, ry=nyp-r.cy;
+      kocchi.vx+=(-ry*r.sp)*1.6; kocchi.vy+=(rx*r.sp)*1.6;
+      playBounceSE();
+    }
+  }
+  const tNow=physNow()-stageStartMs;
+  // 開閉壁：パネルは通常壁と同じ衝突
+  for(const d of gDoors){ for(const p of doorPanels(d,tNow)){ if(p.w>0.5&&p.h>0.5) hitRect(p,0.92); } }
+  // バウンド壁：強く跳ね返る
+  for(const b of gBounces){ hitRect(b, b.pow||1.4); }
+  // 壊せる壁：速度10以上、またはブースト中（加速床／バウンドで速くなり速度4以上を保持）なら一発で壊れる（速度は0.6倍に落ちる）。それ以外は通常壁として跳ね返る
+  for(const b of gBreaks){
+    if(b.broken) continue;
+    const spd=Math.hypot(kocchi.vx,kocchi.vy);
+    const nx=Math.max(b.x,Math.min(kocchi.x,b.x+b.w));
+    const ny=Math.max(b.y,Math.min(kocchi.y,b.y+b.h));
+    const dx=kocchi.x-nx, dy=kocchi.y-ny, d2=dx*dx+dy*dy;
+    let broke=false;
+    if(d2<R*R && (spd>=10 || (boostOn && spd>=BOOST_MIN_SPEED))){
+      let ox=0, oy=0;
+      if(d2>0.0001){ const dd=Math.sqrt(d2); ox=dx/dd; oy=dy/dd; }
+      if(d2<=0.0001 || kocchi.vx*ox+kocchi.vy*oy<0){
+        b.broken=true; broke=true;
+        kocchi.vx*=0.6; kocchi.vy*=0.6;
+        sfxBreak();
+        for(let j=0;j<18;j++) particles.push({x:nx,y:ny,vx:(Math.random()-0.5)*5.5,vy:-Math.random()*3.2-0.4,life:1,s:5+Math.random()*9,brk:1});
+      }
+    }
+    if(!broke) hitRect(b,0.92);
+  }
+  // ボタン：触れたら対応ゲートが開く（ラッチ式）
+  for(const b of gBtns){
+    if(!b.pressed && Math.hypot(kocchi.x-b.x,kocchi.y-b.y)<R+14){
+      b.pressed=true; gateState[b.g]=tNow; sfxButton();
+      for(let j=0;j<10;j++) particles.push({x:b.x,y:b.y,vx:(Math.random()-0.5)*3,vy:-Math.random()*2-0.5,life:1,s:8+Math.random()*8});
+    }
+  }
+  // トゲ：当たるとアウト
+  for(const s of gSpikes){
+    const nx=Math.max(s.x,Math.min(kocchi.x,s.x+s.w));
+    const ny=Math.max(s.y,Math.min(kocchi.y,s.y+s.h));
+    if(Math.hypot(kocchi.x-nx,kocchi.y-ny)<R-4){ sfxSpike(); doFail('トゲに当たっちゃった！トゲは避けて進もう'); return; }
+  }
+  // 斜めトゲ：斜め壁の上側（法線方向）に触れたらアウト
+  for(const ds of gDiagSpikes){
+    const ex=ds.x2-ds.x1, ey=ds.y2-ds.y1, L=Math.hypot(ex,ey)||1;
+    const nx=ey/L, ny=-ex/L; // 上側を向く法線（左下→右上の線分では左上向き）
+    let tt=((kocchi.x-ds.x1)*ex+(kocchi.y-ds.y1)*ey)/(L*L); tt=Math.max(0,Math.min(1,tt));
+    const px=ds.x1+ex*tt, py=ds.y1+ey*tt;
+    const side=(kocchi.x-px)*nx+(kocchi.y-py)*ny;
+    if(side>0 && Math.hypot(kocchi.x-px,kocchi.y-py)<R+10){ sfxSpike(); doFail('トゲに当たっちゃった！トゲは避けて進もう'); return; }
+  }
+  // パネル（加速・減速・ワープ）：入った瞬間だけ発動
+  const nowMs=physNow();
+  const curKeys=new Set();
+  gAccel.forEach((pt,i)=>{
+    const key='a'+i;
+    if(Math.abs(kocchi.x-pt[0])<40 && Math.abs(kocchi.y-pt[1])<30){
+      curKeys.add(key);
+      if(!insideKeys.has(key) && isMoving()){
+        const spd=Math.hypot(kocchi.vx,kocchi.vy);
+        const ns=Math.min(spd*1.9+2.5, 23);
+        kocchi.vx=kocchi.vx/spd*ns; kocchi.vy=kocchi.vy/spd*ns;
+        if(ns>spd) boostOn=true; // 加速床で実際に速くなったらブースト状態
+        playAccelSE();
+        for(let j=0;j<8;j++) particles.push({x:pt[0],y:pt[1],vx:(Math.random()-0.5)*3,vy:-Math.random()*2-1,life:1,s:8+Math.random()*8});
+      }
+    }
+  });
+  // 動く床（ベルトコンベア）：乗っている間、ベルトの向きに運ばれる
+  for(const c of gConvs){
+    if(kocchi.x>c.x && kocchi.x<c.x+c.w && kocchi.y>c.y && kocchi.y<c.y+c.h){
+      kocchi.vx += (c.dx*c.sp - kocchi.vx)*0.10;
+      kocchi.vy += (c.dy*c.sp - kocchi.vy)*0.10;
+    }
+  }
+  // 向かい風：エリア内では毎フレーム風向きの加速がかかる（摩擦との釣り合いで終端速度 ay/(1-FRICTION)）
+  for(const wd of gWinds){
+    if(kocchi.x>wd.x && kocchi.x<wd.x+wd.w && kocchi.y>wd.y && kocchi.y<wd.y+wd.h){
+      kocchi.vx += wd.ax||0;
+      kocchi.vy += wd.ay||0;
+    }
+  }
+  gDecel.forEach((pt,i)=>{
+    const key='d'+i;
+    if(Math.abs(kocchi.x-pt[0])<42 && Math.abs(kocchi.y-pt[1])<32){
+      curKeys.add(key);
+      if(!insideKeys.has(key) && isMoving()){
+        kocchi.vx*=0.32; kocchi.vy*=0.32; boostOn=false; sfxDecel(); // 減速床でブースト解除
+      }
+    }
+  });
+  // 全ワープから離れたら再びワープ可能に（現在の画面にある出口だけを見る）
+  if(!warpArmed){
+    let away=true;
+    for(const w of gWarps){
+      if(w.ar===currentRoom&&Math.hypot(kocchi.x-w.ax,kocchi.y-w.ay)<46){ away=false; break; }
+      if(w.br===currentRoom&&Math.hypot(kocchi.x-w.bx,kocchi.y-w.by)<46){ away=false; break; }
+    }
+    if(away) warpArmed=true;
+  }
+  let roomSwitched=false;
+  if(nowMs>=warpReadyAt && warpArmed){
+    for(const w of gWarps){
+      let tx=null, ty=null, tr=null;
+      if(w.ar===currentRoom&&Math.hypot(kocchi.x-w.ax,kocchi.y-w.ay)<28){ tx=w.bx; ty=w.by; tr=w.br; }
+      else if(w.br===currentRoom&&Math.hypot(kocchi.x-w.bx,kocchi.y-w.by)<28){ tx=w.ax; ty=w.ay; tr=w.ar; }
+      if(tx!==null){
+        const spd=Math.hypot(kocchi.vx,kocchi.vy);
+        if(tr!==currentRoom){ switchRoom(tr); roomSwitched=true; }
+        kocchi.x=tx; kocchi.y=ty;
+        if(spd>0.2){ kocchi.x+=kocchi.vx/spd*36; kocchi.y+=kocchi.vy/spd*36; }
+        warpReadyAt=nowMs+600; warpArmed=false; sfxWarp();
+        for(let j=0;j<12;j++) particles.push({x:tx,y:ty,vx:(Math.random()-0.5)*3.4,vy:(Math.random()-0.5)*3.4,life:1,s:8+Math.random()*10});
+        break;
+      }
+    }
+  }
+  insideKeys=roomSwitched?new Set():curKeys;
+  // そっちとの接触（複数画面ステージでは、こっちがいる画面でのみ判定）
+  const dist=Math.hypot(kocchi.x-socchi.x,kocchi.y-socchi.y);
+  if(currentRoom===targetRoom&&dist<R*2-2){
+    cleared=true;
+    kocchi.vx=0;kocchi.vy=0; boostOn=false;
+    if(simMode){ simHitTarget=true; }
+    else {
+    // くっつく位置に寄せる
+    kocchi.x=socchi.x+(kocchi.x-socchi.x)*0.45;
+    kocchi.y=socchi.y+(kocchi.y-socchi.y)*0.45;
+    playSE(seClear); setTimeout(()=>playSE(seMakeouts[Math.floor(Math.random()*seMakeouts.length)]), 320);
+    document.getElementById('makeoutFlash').classList.add('show');
+    for(let i=0;i<46;i++){
+      particles.push({x:(kocchi.x+socchi.x)/2,y:(kocchi.y+socchi.y)/2,vx:(Math.random()-0.5)*3.4,vy:-Math.random()*3-1,life:1,s:10+Math.random()*12});
+    }
+    const firstClear=!save.cleared.includes(currentStage);
+    if(firstClear) save.cleared.push(currentStage);
+    if(currentStage>=1&&save.unlocked<Math.min(STAGES.length,currentStage+1)) save.unlocked=Math.min(STAGES.length,currentStage+1);
+    // 星評価：使った回数とステージ本来の制限回数で決まる（回数+1で増えた分は数えない）
+    const starsNow=calcStars(shots, stageData(currentStage).limit);
+    const prevStars=save.stars[currentStage]||0;
+    const starsBefore=totalStars();
+    if(starsNow>prevStars) save.stars[currentStage]=starsNow;
+    const starsAfter=totalStars();
+    let cukeMsg='';
+    if(starsNow>=2&&Math.random()<0.2){
+      if(!CUCUMBER_UNLIMITED) save.cucumber=(save.cucumber||0)+1;
+      cukeMsg='🥒 キュウリをゲットしました！';
+    }
+    // 星の節目を超えた分だけ新しい顔をゲット（複数同時なら全部ポップアップで順番に表示）。
+    // 旧条件で解放済みの顔（unlockedFacesに記録済み）は、節目を改めて超えても再ゲット扱いにしない。
+    const newFaces=FACES.filter(f=>!f.hidden&&f.need>starsBefore&&f.need<=starsAfter&&!(save.unlockedFaces&&save.unlockedFaces[f.id]));
+    save.unlockedFaces=save.unlockedFaces||{};
+    newFaces.forEach(f=>{ save.unlockedFaces[f.id]=true; });
+    persist();
+    setTimeout(()=>{
+      document.getElementById('makeoutFlash').classList.remove('show');
+      document.getElementById('clearText').textContent=
+        currentStage===STAGES.length ? `全${STAGES.length}ステージ制覇！おめでとう💕` : `ステージ${currentStage}クリア！ ${shots}ショットでくっつきました`;
+      document.getElementById('starText').textContent=starStr(starsNow)+((prevStars>0&&starsNow>prevStars)?' 自己ベスト更新！':'');
+      const it=document.getElementById('cukeGetText'); it.textContent=cukeMsg; it.style.display=cukeMsg?'':'none';
+      document.getElementById('nextBtn').textContent= currentStage===STAGES.length ? '全クリア🎉' : ((currentStage===-3||isComingSoon(currentStage-1)) ? '選択へ ›' : '次へ ›');
+      document.getElementById('clearOverlay').classList.add('show');
+      // クリア画面の上に顔ゲットポップアップを出す（閉じたらクリア画面に戻る）
+      newFaces.forEach(f=>showFaceGetPopup(f));
+    },1600);
+    }
+  }
+}
+
+// タップでスキップ：遅くなったら残りの移動を内部で最後まで計算して最終状態にする
+const SKIP_SPEED=3; // これ未満の速度でスキップ可能
+function onBeltNow(){ return gConvs.some(c=>kocchi.x>c.x&&kocchi.x<c.x+c.w&&kocchi.y>c.y&&kocchi.y<c.y+c.h); }
+function onWindNow(){ return gWinds.some(wd=>kocchi.x>wd.x&&kocchi.x<wd.x+wd.w&&kocchi.y>wd.y&&kocchi.y<wd.y+wd.h); }
+function canSkip(){
+  const sp=Math.hypot(kocchi.vx,kocchi.vy);
+  return !cleared && !failed && sp>STOP_SPEED && sp<SKIP_SPEED;
+}
+function skipMove(){
+  if(!canSkip()) return false;
+  const wasSound=soundOn; soundOn=false; // 早送り中の反射音などを鳴らさない
+  let stillFrames=0;
+  for(let i=0;i<60*30;i++){
+    simClock+=1000/60; // 開閉壁・ワープ等の時間経過も待った場合と同じにする
+    physics();
+    if(cleared||failed) break;
+    if(!isMoving()&&!onBeltNow()&&!onWindNow()){ stillFrames++; if(stillFrames>=3) break; } else stillFrames=0;
+  }
+  // 仮想時間で進めた分を実時間の基準へ引き継ぐ（ドアの位相・ワープ待ちを連続させる）
+  stageStartMs-=simClock; warpReadyAt-=simClock; simClock=0;
+  soundOn=wasSound;
+  if(cleared) playSE(seClear); else if(failed) playSE(seFail);
+  if(particles.length>80) particles=particles.slice(-80);
+  return true;
+}
+
+// 反射ガイド：実物理をそのままシミュレーションして軌道を予測する
+function simulateGuide(ang,power){
+  syncRoomState();
+  const saved={
+    k:{...kocchi}, shots, cleared, failed, failReason,
+    room:currentRoom,
+    roomState:JSON.parse(JSON.stringify(roomState)),
+    inside:[...insideKeys],
+    warpReadyAt, warpArmed,
+    particles, soundOn, failTimer, boost:boostOn
+  };
+  simMode=true; simHitTarget=false; simHitSpike=false; simClock=0;
+  soundOn=false; particles=[]; boostOn=false; // 予測ショットは未ブーストから（実ショットと同じ）
+  cleared=false; failed=false;
+  kocchi.vx=Math.cos(ang)*power; kocchi.vy=Math.sin(ang)*power;
+  const pts=[{x:kocchi.x,y:kocchi.y,room:currentRoom}];
+  let stillFrames=0;
+  for(let i=0;i<600;i++){
+    simClock+=1000/60;
+    physics();
+    if(i%3===0) pts.push({x:kocchi.x,y:kocchi.y,room:currentRoom});
+    if(simHitTarget||simHitSpike) break;
+    const inBelt=gConvs.some(c=>kocchi.x>c.x&&kocchi.x<c.x+c.w&&kocchi.y>c.y&&kocchi.y<c.y+c.h);
+    if(!isMoving()&&!inBelt&&!onWindNow()){ stillFrames++; if(stillFrames>=2) break; } else stillFrames=0;
+  }
+  pts.push({x:kocchi.x,y:kocchi.y,room:currentRoom});
+  const end={x:kocchi.x,y:kocchi.y,room:currentRoom,hitTarget:simHitTarget,hitSpike:simHitSpike};
+  kocchi=saved.k; shots=saved.shots; cleared=saved.cleared; failed=saved.failed; failReason=saved.failReason;
+  roomState=saved.roomState; currentRoom=saved.room; loadRoom(currentRoom);
+  insideKeys=new Set(saved.inside);
+  warpReadyAt=saved.warpReadyAt; warpArmed=saved.warpArmed;
+  particles=saved.particles; soundOn=saved.soundOn; failTimer=saved.failTimer; boostOn=saved.boost;
+  simMode=false; simClock=0;
+  return {pts,end};
+}
+
+function drawStick(x,y,color,label,img,scaleMul){
+  const cs=charScale*(scaleMul||1);
+  ctx.save(); ctx.translate(x,y);
+  // 影
+  ctx.fillStyle='rgba(0,0,0,0.10)';
+  ctx.beginPath(); ctx.ellipse(0,22*cs,20*cs,6*cs,0,0,Math.PI*2); ctx.fill();
+  if(img){
+    // 背景透過の写真をそのまま表示（枠なし）
+    const ih=80*cs, iw=ih*img.width/img.height;
+    ctx.drawImage(img,-iw/2,-ih/2,iw,ih);
+  }else{
+    // 体の円
+    ctx.fillStyle='#fff'; ctx.strokeStyle=color; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.arc(0,0,R,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    // 棒人間
+    ctx.strokeStyle=color; ctx.lineWidth=2.6; ctx.lineCap='round';
+    ctx.fillStyle=color;
+    ctx.beginPath(); ctx.arc(0,-11,6,0,Math.PI*2); ctx.fill(); // 頭
+    ctx.beginPath(); ctx.moveTo(0,-5); ctx.lineTo(0,9); ctx.stroke(); // 胴
+    ctx.beginPath(); ctx.moveTo(-9,-1); ctx.lineTo(9,-1); ctx.stroke(); // 腕
+    ctx.beginPath(); ctx.moveTo(0,9); ctx.lineTo(-8,18); ctx.moveTo(0,9); ctx.lineTo(8,18); ctx.stroke(); // 脚
+  }
+  ctx.restore();
+  // ラベル
+  ctx.font='bold 11px sans-serif'; ctx.textAlign='center';
+  ctx.fillStyle=color;
+  ctx.fillText(label,x,y+(img?52*charScale:R+14));
+}
+
+function drawHeart(x,y,s,alpha){
+  ctx.save(); ctx.translate(x,y); ctx.scale(s/20,s/20); ctx.globalAlpha=alpha;
+  ctx.fillStyle='#ff5a8a';
+  ctx.beginPath();
+  ctx.moveTo(0,6);
+  ctx.bezierCurveTo(-12,-4,-6,-14,0,-7);
+  ctx.bezierCurveTo(6,-14,12,-4,0,6);
+  ctx.fill(); ctx.restore();
+}
+
+function draw(){
+  const tDraw=performance.now()-stageStartMs;
+  ctx.clearRect(0,0,W,H);
+  // 背景
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#fff5f7'); g.addColorStop(1,'#ffe8ef');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // ドット模様
+  ctx.fillStyle='rgba(255,90,138,0.07)';
+  for(let y=20;y<H;y+=40) for(let x=20;x<W;x+=40){ ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fill(); }
+  // 外枠
+  ctx.strokeStyle='#ff8fab'; ctx.lineWidth=6; ctx.strokeRect(3,3,W-6,H-6);
+  // 内壁
+  for(const w of walls){
+    if(w.g!==undefined){
+      // ゲート壁：ボタンの色＋ストライプ＋文字。開いたらスライドして消える
+      const col=GATE_COLORS[w.g%GATE_COLORS.length];
+      let prog=0;
+      if(gateState[w.g]!==undefined){ prog=Math.min(1,(tDraw-gateState[w.g])/350); if(prog>=1) continue; }
+      const horiz=w.w>=w.h;
+      const gw=horiz? w.w*(1-prog) : w.w, gh=horiz? w.h : w.h*(1-prog);
+      ctx.save();
+      ctx.globalAlpha=1-prog*0.4;
+      ctx.fillStyle=col;
+      ctx.beginPath(); ctx.roundRect(w.x,w.y,gw,gh,7); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(w.x,w.y,gw,gh,7); ctx.clip();
+      ctx.strokeStyle='rgba(255,255,255,0.55)'; ctx.lineWidth=5;
+      for(let sx=-w.h; sx<w.w+w.h; sx+=18){ ctx.beginPath(); ctx.moveTo(w.x+sx,w.y+w.h); ctx.lineTo(w.x+sx+w.h,w.y); ctx.stroke(); }
+      ctx.restore();
+      if(prog===0){
+        ctx.fillStyle='#fff'; ctx.font='bold 12px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText(String.fromCharCode(65+w.g), w.x+w.w/2, w.y+w.h/2+1);
+      }
+      continue;
+    }
+    ctx.fillStyle='#c9184a';
+    ctx.beginPath(); ctx.roundRect(w.x,w.y,w.w,w.h,7); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.25)';
+    ctx.beginPath(); ctx.roundRect(w.x,w.y,w.w,Math.min(6,w.h),7); ctx.fill();
+  }
+  // 斜め壁
+  for(const dw of gDiag){
+    ctx.save(); ctx.lineCap='round';
+    ctx.strokeStyle='#c9184a'; ctx.lineWidth=dw.w||16;
+    ctx.beginPath(); ctx.moveTo(dw.x1,dw.y1); ctx.lineTo(dw.x2,dw.y2); ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,0.25)'; ctx.lineWidth=5;
+    ctx.beginPath(); ctx.moveTo(dw.x1,dw.y1-4); ctx.lineTo(dw.x2,dw.y2-4); ctx.stroke();
+    ctx.restore();
+  }
+  // 斜めトゲ（斜め壁の上側に三角を並べる）
+  for(const ds of gDiagSpikes){
+    const ex=ds.x2-ds.x1, ey=ds.y2-ds.y1, L=Math.hypot(ex,ey)||1;
+    const ux=ex/L, uy=ey/L, nx=ey/L, ny=-ex/L;
+    ctx.fillStyle='#e9ecef'; ctx.strokeStyle='#343a40'; ctx.lineWidth=1.5;
+    const n=Math.floor(L/16);
+    for(let i=0;i<n;i++){
+      const d0=(i+0.5)*(L/n);
+      const bx=ds.x1+ux*d0+nx*6, by=ds.y1+uy*d0+ny*6;
+      ctx.beginPath();
+      ctx.moveTo(bx-ux*7,by-uy*7);
+      ctx.lineTo(bx+nx*15,by+ny*15);
+      ctx.lineTo(bx+ux*7,by+uy*7);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  }
+  // そっちのオーラ
+  // 小さい障害物（丸・四角・三角）
+  for(const o of gObs){
+    if(o.t==='c'){
+      ctx.fillStyle='#7048e8';
+      ctx.beginPath(); ctx.arc(o.x,o.y,o.r,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle='#fff'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(o.x,o.y,Math.max(1,o.r-1),0,Math.PI*2); ctx.stroke();
+      ctx.fillStyle='rgba(255,255,255,0.5)';
+      ctx.beginPath(); ctx.arc(o.x-o.r*0.32,o.y-o.r*0.32,o.r*0.42,0,Math.PI*2); ctx.fill();
+    } else if(o.t==='s'){
+      ctx.fillStyle='#7048e8';
+      ctx.beginPath(); ctx.roundRect(o.x,o.y,o.w,o.h,5); ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,0.35)';
+      ctx.beginPath(); ctx.roundRect(o.x,o.y,o.w,Math.min(6,o.h),5); ctx.fill();
+      ctx.strokeStyle='#fff'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.roundRect(o.x+1,o.y+1,o.w-2,o.h-2,4); ctx.stroke();
+    } else if(o.t==='t'){
+      ctx.fillStyle='#7048e8';
+      ctx.beginPath();
+      ctx.moveTo(o.x,o.y-o.r); ctx.lineTo(o.x-o.r*0.87,o.y+o.r*0.5); ctx.lineTo(o.x+o.r*0.87,o.y+o.r*0.5); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke();
+      ctx.fillStyle='rgba(255,255,255,0.4)';
+      ctx.beginPath(); ctx.arc(o.x,o.y,o.r*0.22,0,Math.PI*2); ctx.fill();
+    }
+  }
+
+  // ギミック描画
+  // 加速床（>>の床タイル）
+  for(const pt of gAccel){
+    ctx.save(); ctx.translate(pt[0],pt[1]);
+    // 床に直接描いた >> （枠なし・薄い洗い色のみ）
+    ctx.fillStyle='rgba(255,183,3,0.28)';
+    ctx.beginPath(); ctx.roundRect(-38,-26,76,52,10); ctx.fill();
+    ctx.strokeStyle='rgba(230,126,0,0.85)'; ctx.lineWidth=6; ctx.lineCap='round'; ctx.lineJoin='round';
+    for(const ox of [-20,2]){
+      ctx.beginPath(); ctx.moveTo(ox,-14); ctx.lineTo(ox+14,0); ctx.lineTo(ox,14); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // 減速床（<<の床タイル）
+  for(const pt of gDecel){
+    ctx.save(); ctx.translate(pt[0],pt[1]);
+    // 床に直接描いた << （枠なし・薄い洗い色のみ）
+    ctx.fillStyle='rgba(72,202,228,0.25)';
+    ctx.beginPath(); ctx.roundRect(-38,-26,76,52,10); ctx.fill();
+    ctx.strokeStyle='rgba(2,62,138,0.80)'; ctx.lineWidth=6; ctx.lineCap='round'; ctx.lineJoin='round';
+    for(const ox of [-16,6]){
+      ctx.beginPath(); ctx.moveTo(ox+14,-14); ctx.lineTo(ox,0); ctx.lineTo(ox+14,14); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // 動く床（ベルトコンベア）
+  for(const c of gConvs){
+    ctx.save();
+    ctx.fillStyle='rgba(6,214,160,0.20)';
+    ctx.beginPath(); ctx.roundRect(c.x,c.y,c.w,c.h,12); ctx.fill();
+    ctx.strokeStyle='rgba(4,140,105,0.55)'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.roundRect(c.x,c.y,c.w,c.h,12); ctx.stroke();
+    // 流れる矢印
+    ctx.strokeStyle='rgba(4,120,90,0.8)'; ctx.lineWidth=6; ctx.lineCap='round'; ctx.lineJoin='round';
+    const off=(performance.now()/28)%44;
+    const ang=Math.atan2(c.dy,c.dx);
+    for(let d=-44+off; d<Math.max(c.w,c.h)+44; d+=44){
+      const px2 = c.dx!==0 ? c.x + (c.dx>0 ? d : c.w-d) : c.x + c.w/2;
+      const py2 = c.dy!==0 ? c.y + (c.dy>0 ? d : c.h-d) : c.y + c.h/2;
+      if(px2<c.x+14||px2>c.x+c.w-14||py2<c.y+14||py2>c.y+c.h-14) continue;
+      ctx.save(); ctx.translate(px2,py2); ctx.rotate(ang);
+      ctx.beginPath(); ctx.moveTo(-8,-11); ctx.lineTo(6,0); ctx.lineTo(-8,11); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  // 向かい風エリア（青い洗い色＋風向きに流れる矢印）
+  for(const wd of gWinds){
+    ctx.save();
+    ctx.fillStyle='rgba(72,150,228,0.16)';
+    ctx.beginPath(); ctx.roundRect(wd.x,wd.y,wd.w,wd.h,12); ctx.fill();
+    ctx.strokeStyle='rgba(30,110,200,0.5)'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.roundRect(wd.x,wd.y,wd.w,wd.h,12); ctx.stroke();
+    const wang=Math.atan2(wd.ay||0,wd.ax||0);
+    const woff=(performance.now()/16)%52;
+    ctx.strokeStyle='rgba(20,95,190,0.75)'; ctx.lineWidth=5; ctx.lineCap='round'; ctx.lineJoin='round';
+    const cols=Math.max(1,Math.floor(wd.w/64)), rows=Math.ceil(wd.h/52)+1;
+    for(let ci=0;ci<cols;ci++) for(let ri=0;ri<rows;ri++){
+      const px2=wd.x+(ci+0.5)*(wd.w/cols);
+      const py2=wd.y+((ri*52+woff)%(wd.h+52))-26;
+      if(py2<wd.y+16||py2>wd.y+wd.h-16) continue;
+      ctx.save(); ctx.translate(px2,py2); ctx.rotate(wang);
+      ctx.beginPath(); ctx.moveTo(-12,0); ctx.lineTo(8,0); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0,-8); ctx.lineTo(10,0); ctx.lineTo(0,8); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.fillStyle='rgba(20,95,190,0.9)'; ctx.font='bold 13px sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='top';
+    ctx.fillText('🌬️風',wd.x+wd.w/2,wd.y+6);
+    ctx.restore();
+  }
+  // ワープ盤
+  const WARP_COLORS=['#8338ec','#06d6a0','#ff006e','#4361ee','#fb8500'];
+  gWarps.forEach((w,wi)=>{
+    const col=WARP_COLORS[wi%WARP_COLORS.length];
+    [[w.ax,w.ay,w.ar],[w.bx,w.by,w.br]].filter(pt=>pt[2]===currentRoom).forEach(pt=>{
+      ctx.save(); ctx.translate(pt[0],pt[1]);
+      ctx.globalAlpha=0.22; ctx.fillStyle=col;
+      ctx.beginPath(); ctx.arc(0,0,27,0,Math.PI*2); ctx.fill();
+      ctx.globalAlpha=1;
+      ctx.font='21px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('🌀',0,2);
+      // ペア識別バッジ（同じ色・同じ文字同士がペア）
+      ctx.fillStyle=col;
+      ctx.beginPath(); ctx.arc(19,-19,9,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#fff'; ctx.font='bold 11px sans-serif';
+      ctx.fillText(w.label||String.fromCharCode(65+wi),19,-18);
+      ctx.restore();
+    });
+  });
+  // トゲ
+  for(const s of gSpikes){
+    ctx.fillStyle='#343a40';
+    ctx.beginPath(); ctx.roundRect(s.x,s.y,s.w,s.h,4); ctx.fill();
+    ctx.fillStyle='#e9ecef';
+    const horiz=s.w>=s.h;
+    const n=Math.max(2,Math.floor((horiz?s.w:s.h)/14));
+    for(let i=0;i<n;i++){
+      ctx.beginPath();
+      if(horiz){ const x=s.x+(i+0.5)*(s.w/n); ctx.moveTo(x-6,s.y+s.h); ctx.lineTo(x,s.y-2); ctx.lineTo(x+6,s.y+s.h); }
+      else { const y=s.y+(i+0.5)*(s.h/n); ctx.moveTo(s.x+s.w,y-6); ctx.lineTo(s.x-2,y); ctx.lineTo(s.x+s.w,y+6); }
+      ctx.fill();
+    }
+  }
+  // 回転壁
+  for(const r of gRots){
+    ctx.save(); ctx.translate(r.cx,r.cy); ctx.rotate(r.ang);
+    ctx.fillStyle='#ff7b00';
+    ctx.beginPath(); ctx.roundRect(-r.len/2,-8,r.len,16,8); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.35)';
+    ctx.beginPath(); ctx.roundRect(-r.len/2,-8,r.len,6,3); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle='#c9184a'; ctx.strokeStyle='#fff'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(r.cx,r.cy,7,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  }
+  // バウンド壁（緑＋バネのジグザグ）
+  for(const b of gBounces){
+    ctx.fillStyle='#38b000';
+    ctx.beginPath(); ctx.roundRect(b.x,b.y,b.w,b.h,7); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.30)';
+    ctx.beginPath(); ctx.roundRect(b.x,b.y,b.w,Math.min(6,b.h),7); ctx.fill();
+    ctx.strokeStyle='#eaffea'; ctx.lineWidth=3; ctx.lineJoin='round';
+    ctx.beginPath();
+    if(b.w>=b.h){
+      const n=Math.max(2,Math.floor(b.w/22));
+      for(let i=0;i<=n;i++){ const x=b.x+4+(b.w-8)*i/n, y=b.y+b.h/2+(i%2? -b.h*0.24 : b.h*0.24); i?ctx.lineTo(x,y):ctx.moveTo(x,y); }
+    } else {
+      const n=Math.max(2,Math.floor(b.h/22));
+      for(let i=0;i<=n;i++){ const y=b.y+4+(b.h-8)*i/n, x=b.x+b.w/2+(i%2? -b.w*0.24 : b.w*0.24); i?ctx.lineTo(x,y):ctx.moveTo(x,y); }
+    }
+    ctx.stroke();
+  }
+  // 壊せる壁（ひび割れたレンガ風）
+  for(const b of gBreaks){
+    if(b.broken) continue;
+    ctx.save();
+    ctx.fillStyle='#c97b3d';
+    ctx.beginPath(); ctx.roundRect(b.x,b.y,b.w,b.h,4); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(b.x,b.y,b.w,b.h,4); ctx.clip();
+    ctx.strokeStyle='rgba(90,45,10,0.55)'; ctx.lineWidth=2;
+    const bh=8, bw2=22;
+    for(let yy=b.y+bh; yy<b.y+b.h; yy+=bh){ ctx.beginPath(); ctx.moveTo(b.x,yy); ctx.lineTo(b.x+b.w,yy); ctx.stroke(); }
+    let row=0;
+    for(let yy=b.y; yy<b.y+b.h; yy+=bh,row++){
+      const off=(row%2)*bw2/2;
+      for(let xx=b.x+off+bw2; xx<b.x+b.w; xx+=bw2){ ctx.beginPath(); ctx.moveTo(xx,yy); ctx.lineTo(xx,Math.min(yy+bh,b.y+b.h)); ctx.stroke(); }
+    }
+    ctx.strokeStyle='rgba(60,28,5,0.9)'; ctx.lineWidth=2.2; ctx.lineCap='round'; ctx.lineJoin='round';
+    const cx0=b.x+b.w/2, cy0=b.y+b.h/2;
+    ctx.beginPath(); ctx.moveTo(cx0-15,cy0-4); ctx.lineTo(cx0-4,cy0+2); ctx.lineTo(cx0+3,cy0-3); ctx.lineTo(cx0+14,cy0+3); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx0-4,cy0+2); ctx.lineTo(cx0-9,cy0+7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx0+3,cy0-3); ctx.lineTo(cx0+9,cy0-7); ctx.stroke();
+    ctx.restore();
+    ctx.strokeStyle=boostOn?'#ffb703':'#8a4b16'; ctx.lineWidth=boostOn?3.5:2;
+    ctx.beginPath(); ctx.roundRect(b.x,b.y,b.w,b.h,4); ctx.stroke();
+  }
+  // 開閉壁（スチールブルーのパネル＋スライド矢印）
+  for(const d of gDoors){
+    ctx.strokeStyle='rgba(58,80,107,0.45)'; ctx.lineWidth=2; ctx.setLineDash([5,4]);
+    ctx.strokeRect(d.x,d.y,d.w,d.h); ctx.setLineDash([]);
+    const panels=doorPanels(d,tDraw);
+    panels.forEach((pn,pi)=>{
+      if(pn.w<1||pn.h<1) return;
+      ctx.fillStyle='#3a506b';
+      ctx.beginPath(); ctx.roundRect(pn.x,pn.y,pn.w,pn.h,4); ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,0.28)';
+      if(d.dir==='v') ctx.fillRect(pn.x,pn.y,Math.min(5,pn.w),pn.h); else ctx.fillRect(pn.x,pn.y,pn.w,Math.min(5,pn.h));
+      // スライド方向の矢印（開く向き）
+      ctx.strokeStyle='#cfe8ff'; ctx.lineWidth=3; ctx.lineCap='round'; ctx.lineJoin='round';
+      const cxp=pn.x+pn.w/2, cyp=pn.y+pn.h/2;
+      ctx.beginPath();
+      if(d.dir==='v'){
+        const sgn=pi===0? -1:1;
+        if(pn.h>16){ ctx.moveTo(cxp-6,cyp-sgn*2); ctx.lineTo(cxp,cyp+sgn*6); ctx.lineTo(cxp+6,cyp-sgn*2); }
+      } else {
+        const sgn=pi===0? -1:1;
+        if(pn.w>16){ ctx.moveTo(cxp-sgn*2,cyp-6); ctx.lineTo(cxp+sgn*6,cyp); ctx.lineTo(cxp-sgn*2,cyp+6); }
+      }
+      ctx.stroke();
+    });
+  }
+  // ボタン（ゲートと同じ色＋文字）
+  for(const b of gBtns){
+    const col=GATE_COLORS[b.g%GATE_COLORS.length];
+    ctx.save(); ctx.translate(b.x,b.y);
+    ctx.fillStyle='#868e96';
+    ctx.beginPath(); ctx.arc(0,0,17,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=b.pressed? '#495057' : col;
+    ctx.beginPath(); ctx.arc(0,b.pressed?1:-2,b.pressed?11:13,0,Math.PI*2); ctx.fill();
+    if(!b.pressed){ ctx.fillStyle='rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.arc(-4,-6,4.5,0,Math.PI*2); ctx.fill(); }
+    ctx.fillStyle='#fff'; ctx.font='bold 11px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(String.fromCharCode(65+b.g),0,b.pressed?2:-1);
+    ctx.restore();
+  }
+  if(currentRoom===targetRoom){
+    drawHeart(socchi.x-34,socchi.y-42,13,0.9);
+    drawHeart(socchi.x+35,socchi.y-36,10,0.7);
+    drawStick(socchi.x,socchi.y,'#3a86ff','こっち',kocchiImg);
+  }
+  if(boostOn && Math.hypot(kocchi.vx,kocchi.vy)>=BOOST_MIN_SPEED){
+    // ブースト中：金色の光＋軌跡で「壊せる壁を一発で壊せる」状態を見せる
+    ctx.save();
+    for(let i=1;i<=3;i++){
+      ctx.globalAlpha=0.18-0.045*i; ctx.fillStyle='#ffb703';
+      ctx.beginPath(); ctx.arc(kocchi.x-kocchi.vx*i*1.6,kocchi.y-kocchi.vy*i*1.6,R*(1-0.16*i),0,Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+    const pulse=1+Math.sin(performance.now()/90)*0.08;
+    ctx.strokeStyle='rgba(255,150,0,0.9)'; ctx.lineWidth=4;
+    ctx.beginPath(); ctx.arc(kocchi.x,kocchi.y,(R+7)*pulse,0,Math.PI*2); ctx.stroke();
+    ctx.strokeStyle='rgba(255,214,64,0.65)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(kocchi.x,kocchi.y,(R+13)*pulse,0,Math.PI*2); ctx.stroke();
+    ctx.restore();
+  }
+  drawStick(kocchi.x,kocchi.y,'#ff5a8a','そっち',socchiImg,itemMini?0.75:1);
+
+  // ドラッグ矢印
+  if(dragging&&dragStart&&dragNow){
+    const dx=dragNow.x-dragStart.x, dy=dragNow.y-dragStart.y;
+    const len=Math.hypot(dx,dy);
+    if(len>8){
+      const maxLen=130, cl=Math.min(len,maxLen);
+      const ang=Math.atan2(-dy,-dx); // 引っ張る方向の逆が飛ぶ方向
+      const ex=kocchi.x+Math.cos(ang)*cl, ey=kocchi.y+Math.sin(ang)*cl;
+      ctx.strokeStyle='#ff5a8a'; ctx.lineWidth=4; ctx.lineCap='round';
+      ctx.setLineDash([8,6]);
+      ctx.beginPath(); ctx.moveTo(kocchi.x,kocchi.y); ctx.lineTo(ex,ey); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle='#ff5a8a';
+      ctx.save(); ctx.translate(ex,ey); ctx.rotate(ang);
+      ctx.beginPath(); ctx.moveTo(10,0); ctx.lineTo(-6,-7); ctx.lineTo(-6,7); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      if(itemGuide){
+        // 反射ガイド：実物理シミュレーションによる予測軌道
+        const g=simulateGuide(ang,cl*SHOT_COEF);
+        ctx.strokeStyle='rgba(58,134,255,0.8)'; ctx.lineWidth=3; ctx.lineCap='round';
+        ctx.setLineDash([2,7]);
+        // 画面が切り替わった先の軌道は今の画面に描かない（誤った軌道を見せない）
+        ctx.beginPath();
+        let pen=false;
+        for(const p of g.pts){
+          if(p.room!==currentRoom){ pen=false; continue; }
+          if(pen) ctx.lineTo(p.x,p.y); else { ctx.moveTo(p.x,p.y); pen=true; }
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+        if(g.end.room!==currentRoom){
+          // 画面の向こうで終わる予測：ワープ入口の最後の点に印を出す
+          const lp=[...g.pts].reverse().find(p=>p.room===currentRoom);
+          if(lp){
+            if(g.end.hitTarget) drawHeart(lp.x,lp.y-R-16,15,0.95);
+            else if(g.end.hitSpike){
+              ctx.strokeStyle='#e63946'; ctx.lineWidth=4; ctx.lineCap='round';
+              const s=11;
+              ctx.beginPath(); ctx.moveTo(lp.x-s,lp.y-s); ctx.lineTo(lp.x+s,lp.y+s); ctx.moveTo(lp.x+s,lp.y-s); ctx.lineTo(lp.x-s,lp.y+s); ctx.stroke();
+            } else {
+              ctx.fillStyle='rgba(58,134,255,0.65)';
+              ctx.beginPath(); ctx.arc(lp.x,lp.y,5,0,Math.PI*2); ctx.fill();
+            }
+          }
+        } else if(g.end.hitTarget){
+          ctx.strokeStyle='#ff5a8a'; ctx.lineWidth=3;
+          ctx.beginPath(); ctx.arc(g.end.x,g.end.y,R+6,0,Math.PI*2); ctx.stroke();
+          drawHeart(g.end.x,g.end.y-R-16,15,0.95);
+        } else if(g.end.hitSpike){
+          ctx.strokeStyle='#e63946'; ctx.lineWidth=4; ctx.lineCap='round';
+          const s=11;
+          ctx.beginPath(); ctx.moveTo(g.end.x-s,g.end.y-s); ctx.lineTo(g.end.x+s,g.end.y+s); ctx.moveTo(g.end.x+s,g.end.y-s); ctx.lineTo(g.end.x-s,g.end.y+s); ctx.stroke();
+        } else {
+          ctx.fillStyle='rgba(58,134,255,0.65)';
+          ctx.beginPath(); ctx.arc(g.end.x,g.end.y,5,0,Math.PI*2); ctx.fill();
+        }
+      } else {
+        // 予測の点線（反射なしの目安）
+        ctx.fillStyle='rgba(255,90,138,0.35)';
+        for(let t=1;t<=3;t++){ ctx.beginPath(); ctx.arc(kocchi.x+Math.cos(ang)*cl*(1+t*0.35),kocchi.y+Math.sin(ang)*cl*(1+t*0.35),4,0,Math.PI*2); ctx.fill(); }
+      }
+      document.getElementById('powerFill').style.width=Math.min(100,cl/maxLen*100)+'%';
+    }
+  } else {
+    document.getElementById('powerFill').style.width='0%';
+  }
+  // パーティクル
+  particles=particles.filter(p=>p.life>0);
+  for(const p of particles){
+    p.x+=p.vx; p.y+=p.vy; p.vy+=0.03; p.life-=0.018;
+    if(p.brk){ ctx.save(); ctx.globalAlpha=Math.max(0,p.life); ctx.fillStyle='#c97b3d'; ctx.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s*0.7); ctx.restore(); }
+    else drawHeart(p.x,p.y,p.s,Math.max(0,p.life));
+  }
+  if(cleared){
+    drawHeart((kocchi.x+socchi.x)/2,(kocchi.y+socchi.y)/2-34,22,0.95);
+  }
+  // 複数画面ステージ：今どちらの画面かを表示＋切り替え直後の短いフェード
+  if(stageRooms&&stageRooms.length>1){
+    ctx.fillStyle='rgba(120,20,60,0.75)'; ctx.font='bold 13px sans-serif';
+    ctx.textAlign='left'; ctx.textBaseline='top';
+    ctx.fillText('画面 '+(currentRoom+1)+' / '+stageRooms.length,12,10);
+    const fadeLeft=roomFadeUntil-performance.now();
+    if(fadeLeft>0){
+      ctx.fillStyle='rgba(255,240,246,'+(0.55*fadeLeft/280)+')';
+      ctx.fillRect(0,0,W,H);
+    }
+  }
+}
+
+function loop(){
+  physics(); draw();
+  document.getElementById('skipHint').classList.toggle('show',canSkip());
+  if(document.getElementById('gameScreen').style.display!=='none'){
+    rafId=requestAnimationFrame(loop);
+  }
+}
+
+// ========== 入力（フリック／ドラッグ） ==========
+function getPos(e){
+  const r=canvas.getBoundingClientRect();
+  return {x:(e.clientX-r.left)/r.width*W, y:(e.clientY-r.top)/r.height*H};
+}
+canvas.addEventListener('pointerdown',e=>{
+  if(canSkip()){ skipMove(); return; }
+  if(cleared||failed||isMoving()||shotsLeft()<=0) return;
+  dragging=true; dragStart=getPos(e); dragNow=dragStart;
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove',e=>{
+  if(!dragging) return;
+  dragNow=getPos(e);
+});
+canvas.addEventListener('pointerup',e=>{
+  if(!dragging) return;
+  dragging=false;
+  if(cleared||failed||isMoving()||shotsLeft()<=0){ dragStart=null; dragNow=null; return; }
+  const dx=dragNow.x-dragStart.x, dy=dragNow.y-dragStart.y;
+  const len=Math.hypot(dx,dy);
+  if(len>14){
+    const power=Math.min(len,130)*SHOT_COEF;
+    const ang=Math.atan2(-dy,-dx); // 逆方向に飛ばす
+    boostOn=false; // 次のショットではブースト解除
+    kocchi.vx=Math.cos(ang)*power;
+    kocchi.vy=Math.sin(ang)*power;
+    shots++;
+    updateShotBadge();
+    sfxLaunch(power);
+  }
+  dragStart=null; dragNow=null;
+});
+canvas.addEventListener('pointercancel',()=>{dragging=false;dragStart=null;dragNow=null;});
+
+// ========== ボタン ==========
+document.getElementById('backBtn').onclick=showSelect;
+document.getElementById('retryBtn').onclick=()=>startStage(currentStage);
+document.getElementById('replayBtn').onclick=()=>startStage(currentStage);
+document.getElementById('toSelectBtn').onclick=showSelect;
+document.getElementById('nextBtn').onclick=()=>{
+  if(currentStage<0||currentStage===0){ // 隠しステージ：0→-1→-2、次が準備中（-3）のときは選択画面へ戻る
+    if(currentStage<=-3||isComingSoon(currentStage-1)){ showSelect(); } else { openStagePopup(currentStage-1); }
+  }
+  else if(currentStage>=STAGES.length){ showSelect(); } else { openStagePopup(currentStage+1); }
+};
+document.getElementById('failRetryBtn').onclick=()=>startStage(currentStage);
+document.getElementById('failToSelectBtn').onclick=showSelect;
+document.getElementById('helpBtn').onclick=()=>document.getElementById('howto').classList.add('show');
+document.getElementById('soundBtn').onclick=()=>setSound(!soundOn);
+document.getElementById('soundBtn2').onclick=()=>setSound(!soundOn);
+document.getElementById('howtoClose').onclick=()=>document.getElementById('howto').classList.remove('show');
+document.getElementById('howto').addEventListener('click',e=>{ if(e.target.id==='howto') e.target.classList.remove('show'); });
+document.querySelectorAll('.popup-item').forEach(b=>{
+  b.onclick=()=>{
+    if(isComingSoon(popupStage)) return; // 準備中はアイテム交換もできない
+    const k=b.dataset.item;
+    if(!popupItems[k]&&!CUCUMBER_UNLIMITED&&popupCost()+ITEM_PRICES[k]>(save.cucumber||0)) return;
+    popupItems[k]=!popupItems[k];
+    sfxItem();
+    renderPopup();
+  };
+});
+document.getElementById('popupClose').onclick=()=>document.getElementById('stageModal').classList.remove('show');
+document.getElementById('stageModal').addEventListener('click',e=>{ if(e.target.id==='stageModal') e.target.classList.remove('show'); });
+document.getElementById('popupStart').onclick=()=>{
+  if(isComingSoon(popupStage)) return; // 準備中はキュウリも消費せず開始もしない
+  const cost=popupCost();
+  if(!CUCUMBER_UNLIMITED){
+    if(cost>(save.cucumber||0)) return;
+    save.cucumber-=cost;
+    persist();
+  }
+  stageItems={plus:popupItems.plus,guide:popupItems.guide,mini:popupItems.mini};
+  document.getElementById('stageModal').classList.remove('show');
+  if(cost>0) sfxItem();
+  startStage(popupStage);
+};
+document.getElementById('faceBtn').onclick=()=>{ renderFaceGrid(); document.getElementById('faceModal').classList.add('show'); };
+document.getElementById('faceClose').onclick=()=>document.getElementById('faceModal').classList.remove('show');
+document.getElementById('faceModal').addEventListener('click',e=>{ if(e.target.id==='faceModal') e.target.classList.remove('show'); });
+
+// ========== 隠しステージの出現（オーバースクロール10回連続） ==========
+// ステージ選択の一番上（ステージ1の上）で、さらに上へ行こうとする操作を数える。
+// 星合計300未満では何も起きない（ヒントも出さない）。境界から離れてスクロールしたらリセット。
+const stageScrollEl=document.getElementById('stageScroll');
+let overScrollCount=0;
+let wheelAccum=0; // ホイール量の累積（100pxで1回）
+function countOverScroll(){
+  if(isTest()||save.hiddenUnlocked) return;
+  if(totalStars()<300) return;
+  overScrollCount++;
+  if(overScrollCount>=10){
+    save.hiddenUnlocked=true;
+    persist();
+    renderSelect();
+    stageScrollEl.scrollTop=0; // 出現したステージ0が見える位置へ
+    sfxClear();
+  }
+}
+stageScrollEl.addEventListener('scroll',()=>{
+  if(stageScrollEl.scrollTop>40){ overScrollCount=0; wheelAccum=0; }
+},{passive:true});
+// タッチ／マウスドラッグ：1回のドラッグで最大1回。境界で下方向へ引っ張ったら数える。
+// ハートボタンの上からドラッグを始めても数えられるよう、ドラッグ後のクリックは抑止する。
+let dragPointerId=null, dragLastY=0, dragPull=0, dragCounted=false, suppressClickUntil=0;
+stageScrollEl.addEventListener('pointerdown',e=>{
+  if(dragPointerId!==null) return;
+  dragPointerId=e.pointerId; dragLastY=e.clientY; dragPull=0; dragCounted=false;
+},{passive:true});
+stageScrollEl.addEventListener('pointermove',e=>{
+  if(e.pointerId!==dragPointerId) return;
+  const dy=e.clientY-dragLastY;
+  dragLastY=e.clientY;
+  if(stageScrollEl.scrollTop<=0){
+    if(dy>0) dragPull+=dy;
+    if(dragPull>=24&&!dragCounted){
+      dragCounted=true;
+      suppressClickUntil=performance.now()+500; // ドラッグ終わりのクリックでポップアップを開かない
+      countOverScroll();
+    }
+  } else {
+    dragPull=0;
+  }
+},{passive:true});
+function endDrag(e){ if(e.pointerId===dragPointerId) dragPointerId=null; }
+stageScrollEl.addEventListener('pointerup',endDrag,{passive:true});
+stageScrollEl.addEventListener('pointercancel',endDrag,{passive:true});
+stageScrollEl.addEventListener('click',e=>{
+  if(performance.now()<suppressClickUntil){ e.stopPropagation(); e.preventDefault(); }
+},true);
+// ホイール：境界で上方向のホイール量を累積し、100pxごとに1回と数える。
+// マウスホイールの1ノッチ（deltaY約100〜120）で1回、トラックパッドの
+// 小さいデルタも累積で数えられる。1イベントの寄与は100pxまで
+// （強いフリック1回で一気に10回分にならないように）。
+stageScrollEl.addEventListener('wheel',e=>{
+  if(e.deltaY>=0||stageScrollEl.scrollTop>0) return;
+  const unit=e.deltaMode===1?33:e.deltaMode===2?stageScrollEl.clientHeight:1;
+  wheelAccum+=Math.min(Math.abs(e.deltaY)*unit,100);
+  while(wheelAccum>=100){ wheelAccum-=100; countOverScroll(); }
+},{passive:true});
+
+applyFace();
+renderSelect();
+</script>
+<script>
+// ===== Service Worker登録（ウェブアプリでも修正が反映されるように） =====
+// HTML自体はService Workerがネットワーク優先で取りに行くため、
+// オンラインで開き直せば常に最新版になる。ここでは加えて、
+// 新しい版を検知したら起動直後（操作前）か画面復帰時に1回だけ
+// リロードして反映する。プレイ中に突然リロードはしない。
+if('serviceWorker' in navigator){
+  const hadController=!!navigator.serviceWorker.controller;
+  let userInteracted=false;
+  let updatePending=false;
+  let reloading=false;
+  addEventListener('pointerdown',()=>{ userInteracted=true; },{once:true,capture:true});
+  addEventListener('keydown',()=>{ userInteracted=true; },{once:true,capture:true});
+  function reloadOnceForUpdate(){
+    if(reloading) return;
+    // 無限リロード防止：直近30秒以内に更新リロードしていたらしない
+    try{
+      const last=Number(sessionStorage.getItem('kocchiSwReloadAt')||0);
+      if(Date.now()-last<30000) return;
+      sessionStorage.setItem('kocchiSwReloadAt',String(Date.now()));
+    }catch(e){}
+    reloading=true;
+    location.reload();
+  }
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    // 初回インストール時の制御開始ではリロードしない
+    if(!hadController) return;
+    if(!userInteracted && document.visibilityState==='visible'){
+      reloadOnceForUpdate(); // 起動直後ならその場で最新版に切り替える
+    }else{
+      updatePending=true; // プレイ中なら画面復帰時まで待つ
+    }
+  });
+  addEventListener('load',()=>{
+    navigator.serviceWorker.register('service-worker.js',{updateViaCache:'none'})
+      .then((reg)=>{
+        const checkUpdate=()=>{ reg.update().catch(()=>{}); };
+        // 画面復帰時・フォーカス復帰時に更新チェックし、
+        // 保留中の更新があればここで反映する
+        document.addEventListener('visibilitychange',()=>{
+          if(document.visibilityState!=='visible') return;
+          if(updatePending) reloadOnceForUpdate();
+          else checkUpdate();
+        });
+        addEventListener('focus',checkUpdate);
+        addEventListener('pageshow',(e)=>{ if(e.persisted) checkUpdate(); });
+      })
+      .catch(()=>{ /* 登録できなくてもゲームはそのまま遊べる */ });
+  });
+}
+</script>
+</body>
+</html>
